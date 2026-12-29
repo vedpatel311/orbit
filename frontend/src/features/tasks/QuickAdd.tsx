@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { api } from '@/services/api'
 import type { TaskInput } from '@/types'
+import { cx } from '@/utils'
 import { dueLabel, repeatLabel } from '@/utils/dates'
 
 import { PRIORITIES } from './TaskRow'
@@ -13,9 +14,16 @@ import { useTaskActions } from './useTasks'
 export function QuickAdd({
   defaults,
   placeholder = 'Add a task, like “Send draft friday #work !high”',
+  autoFocus,
+  flush,
+  onAdded,
 }: {
   defaults?: TaskInput
   placeholder?: string
+  autoFocus?: boolean
+  /** Fills the width of a list instead of standing in a box. */
+  flush?: boolean
+  onAdded?: () => void
 }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -46,6 +54,7 @@ export function QuickAdd({
       const { due_date, ...rest } = await api.parseTask(typed)
       await create.mutateAsync({ ...defaults, ...rest, due_date: due_date ?? defaults?.due_date })
       setText('')
+      onAdded?.()
     } catch {
       // The mutation already reported it, and the text stays for another try.
     } finally {
@@ -59,12 +68,15 @@ export function QuickAdd({
         e.preventDefault()
         void submit()
       }}
-      className="rounded-lg border border-line bg-raised focus-within:border-accent"
+      className={
+        flush ? 'border-b border-line' : 'rounded-lg bg-raised shadow-lift focus-within:shadow-pop'
+      }
     >
-      <div className="flex items-center gap-2.5 px-3">
-        <Plus size={15} className="shrink-0 text-faint" />
+      <div className={cx('flex items-center gap-3', flush ? 'px-6' : 'px-3')}>
+        <Plus size={17} strokeWidth={1.8} className="shrink-0 text-faint" />
         <input
           aria-label="Add a task"
+          autoFocus={autoFocus}
           placeholder={placeholder}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -72,8 +84,15 @@ export function QuickAdd({
         />
       </div>
       {found.length > 0 && (
-        <p className="border-t border-line px-3 py-1.5 pl-[38px] text-xs text-soft">
-          {found.join('  ·  ')}
+        <p className={cx('flex flex-wrap gap-1.5 pb-2.5', flush ? 'pl-[53px]' : 'pl-[41px]')}>
+          {found.map((part) => (
+            <span
+              key={String(part)}
+              className="animate-settle rounded bg-accent-soft px-1.5 py-0.5 text-xs text-accent"
+            >
+              {part}
+            </span>
+          ))}
         </p>
       )}
     </form>

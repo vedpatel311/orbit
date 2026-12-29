@@ -11,7 +11,7 @@ import { TopBar } from '@/layouts/TopBar'
 import { api } from '@/services/api'
 import { useUi } from '@/stores/ui'
 import type { EventInput, Occurrence } from '@/types'
-import { addDays, fromIso, today } from '@/utils/dates'
+import { addDays, fromIso, startOfWeek, today } from '@/utils/dates'
 
 import { EventDialog, ScopeDialog, type EventDraft } from './EventDialog'
 import { MonthGrid } from './MonthGrid'
@@ -20,11 +20,6 @@ import { useEventActions, useEvents } from './useCalendar'
 
 const VIEWS = { month: 'Month', week: 'Week', day: 'Day' }
 type View = keyof typeof VIEWS
-
-export function startOfWeek(iso: string, monday: boolean) {
-  const day = fromIso(iso).getDay()
-  return addDays(iso, -(monday ? (day + 6) % 7 : day))
-}
 
 export function CalendarPage() {
   const [params, setParams] = useSearchParams()
@@ -70,12 +65,19 @@ export function CalendarPage() {
       ? setMoving({ event, change, days: shifted })
       : update.mutate({ event, change, scope: 'all' })
   const openEvent = (event: Occurrence) => setDraft({ ...event, event })
-  const newEvent = (start: Date, allDay = false) =>
-    setDraft({
-      all_day: allDay,
-      starts_at: start.toISOString(),
-      ends_at: new Date(start.getTime() + 3_600_000).toISOString(),
-    })
+  const draftAt = (start: Date): EventDraft => ({
+    all_day: false,
+    starts_at: start.toISOString(),
+    ends_at: new Date(start.getTime() + 3_600_000).toISOString(),
+  })
+  const newEvent = (start: Date) => setDraft(draftAt(start))
+  // “New event” is part of the address, so it can be asked for from anywhere.
+  const asking = params.has('new')
+  const nextFreeHour = () => {
+    const start = fromIso(date)
+    start.setHours(date === today() ? Math.min(new Date().getHours() + 1, 22) : 9)
+    return start
+  }
   const heading = fromIso(view === 'week' ? addDays(first, 3) : date).toLocaleDateString(
     undefined,
     view === 'day'
@@ -85,27 +87,29 @@ export function CalendarPage() {
 
   return (
     <>
-      <TopBar current="Calendar" />
-      <div className="flex items-center gap-2 px-6 pt-2 pb-4">
-        <h1 className="mr-2 font-serif text-2xl font-semibold tracking-tight">{heading}</h1>
+      <TopBar
+        current={heading}
+        heading
+        actions={
+          <>
+            <Tabs label="View" value={view} options={VIEWS} onChange={(v) => show({ view: v })} />
+            <Button
+              variant="primary"
+              className="mx-2"
+              onClick={() => setParams({ view, date, new: '1' }, { replace: true })}
+            >
+              <Plus size={14} /> New event
+            </Button>
+            <CalendarMenu />
+          </>
+        }
+      >
         <IconButton icon={ChevronLeft} label="Previous" onClick={() => step(-1)} />
         <IconButton icon={ChevronRight} label="Next" onClick={() => step(1)} />
-        <Button onClick={() => show({ date: today() })}>Today</Button>
-        <span className="flex-1" />
-        <Tabs label="View" value={view} options={VIEWS} onChange={(v) => show({ view: v })} />
-        <Button
-          variant="primary"
-          className="ml-2"
-          onClick={() => {
-            const start = fromIso(date)
-            start.setHours(date === today() ? Math.min(new Date().getHours() + 1, 22) : 9)
-            newEvent(start)
-          }}
-        >
-          <Plus size={14} /> New event
+        <Button className="ml-1" onClick={() => show({ date: today() })}>
+          Today
         </Button>
-        <CalendarMenu />
-      </div>
+      </TopBar>
       {events.error && <Problem error={events.error} retry={() => events.refetch()} />}
       {view === 'month' ? (
         <MonthGrid
@@ -125,6 +129,8 @@ export function CalendarPage() {
       ) : (
         <TimeGrid
           days={days}
+          monday={monday}
+          onPick={(d) => show({ date: d })}
           events={events.data ?? []}
           tasks={tasks}
           onMove={onMove}
@@ -144,7 +150,15 @@ export function CalendarPage() {
           }
         />
       )}
-      {draft && <EventDialog draft={draft} onClose={() => setDraft(null)} />}
+      {(draft || asking) && (
+        <EventDialog
+          draft={draft ?? draftAt(nextFreeHour())}
+          onClose={() => {
+            setDraft(null)
+            if (asking) show({})
+          }}
+        />
+      )}
       {moving && (
         <ScopeDialog
           verb="Change"

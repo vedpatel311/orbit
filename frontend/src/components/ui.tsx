@@ -11,10 +11,10 @@ export function Button({ variant = 'quiet', className, ...props }: ButtonProps) 
     <button
       type="button"
       className={cx(
-        'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors disabled:opacity-50',
+        'inline-flex h-7.5 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap transition-[background-color,opacity,transform] active:scale-[0.98] disabled:opacity-50',
         variant === 'primary' && 'bg-ink text-bg hover:opacity-85',
-        variant === 'quiet' && 'border border-line bg-raised hover:bg-hover',
-        variant === 'danger' && 'border border-line text-danger hover:bg-hover',
+        variant === 'quiet' && 'bg-raised shadow-lift hover:bg-hover',
+        variant === 'danger' && 'text-danger shadow-lift hover:bg-hover',
         className,
       )}
       {...props}
@@ -92,7 +92,7 @@ export function Dialog({
         <RDialog.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cx(
-            'animate-pop fixed top-[12vh] left-1/2 z-50 flex max-h-[76vh] w-[calc(100vw-32px)] -translate-x-1/2 flex-col rounded-xl border border-line bg-raised shadow-pop outline-none',
+            'animate-pop fixed top-[12vh] left-1/2 z-50 flex max-h-[76vh] w-[calc(100vw-32px)] -translate-x-1/2 flex-col rounded-xl bg-raised shadow-pop outline-none',
             wide ? 'max-w-4xl' : 'max-w-md',
           )}
         >
@@ -117,7 +117,8 @@ export function Dialog({
 }
 
 export type MenuItem =
-  'separator' | { label: string; icon: LucideIcon; onSelect: () => void; danger?: boolean }
+  | 'separator'
+  | { label: string; icon: LucideIcon; onSelect: () => void; danger?: boolean; keys?: string }
 
 export function Menu({
   trigger,
@@ -135,7 +136,7 @@ export function Menu({
         <DropdownMenu.Content
           align={align}
           sideOffset={4}
-          className="animate-pop z-50 min-w-48 rounded-lg border border-line bg-raised p-1 shadow-pop"
+          className="animate-pop z-50 min-w-48 rounded-lg bg-raised p-1 shadow-pop"
         >
           {items.map((item, i) =>
             item === 'separator' ? (
@@ -150,7 +151,8 @@ export function Menu({
                 )}
               >
                 <item.icon size={15} strokeWidth={1.8} className="opacity-70" />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.keys && <kbd className="font-sans text-xs text-faint">{item.keys}</kbd>}
               </DropdownMenu.Item>
             ),
           )}
@@ -160,10 +162,30 @@ export function Menu({
   )
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+export function Empty({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  /** Given on a screen of its own, where the message stands in the middle. */
+  icon?: LucideIcon
+  children?: ReactNode
+}) {
+  if (Icon) {
+    return (
+      <div className="mx-auto flex max-w-sm flex-col items-center px-6 pt-[14vh] text-center text-[13px]">
+        <span className="mb-4 flex size-11 items-center justify-center rounded-full bg-hover text-faint">
+          <Icon size={20} strokeWidth={1.7} />
+        </span>
+        <p className="text-[15px] font-semibold">{title}</p>
+        {children && <div className="mt-1 text-soft">{children}</div>}
+      </div>
+    )
+  }
   return (
-    <div className="py-6 text-[13px]">
-      <p className="font-medium text-soft">{title}</p>
+    <div className="py-3 text-[13px]">
+      <p className="text-soft">{title}</p>
       {children && <div className="mt-0.5 text-faint">{children}</div>}
     </div>
   )
@@ -172,7 +194,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 export function Problem({ error, retry }: { error: Error; retry?: () => void }) {
   return (
     <div role="alert" className="mx-auto max-w-md px-6 py-24 text-center">
-      <p className="font-serif text-xl">This didn’t load</p>
+      <p className="text-lg font-semibold">This didn’t load</p>
       <p className="mt-2 text-soft">{error.message}</p>
       {retry && (
         <Button className="mt-5" onClick={retry}>

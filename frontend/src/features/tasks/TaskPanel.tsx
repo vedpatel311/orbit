@@ -3,13 +3,14 @@ import { Plus, Trash2, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { inputClass, RepeatSelect, Select, TextArea } from '@/components/fields'
+import { RepeatSelect, Select, TextArea } from '@/components/fields'
 import { PageIcon } from '@/components/PageIcon'
 import { IconButton } from '@/components/ui'
 import { usePages } from '@/features/pages/usePages'
 import { api } from '@/services/api'
 import type { Task, TaskInput, TaskStatus } from '@/types'
 import { cx, pageTitle, timeAgo } from '@/utils'
+import { dueLabel, fromIso } from '@/utils/dates'
 
 import { STATUSES } from './Board'
 import { PRIORITIES, TaskCheck } from './TaskRow'
@@ -28,7 +29,7 @@ export function TaskPanel() {
     <aside
       aria-label="Task details"
       onKeyDown={(e) => e.key === 'Escape' && open(null)}
-      className="flex w-[380px] shrink-0 flex-col border-l border-line bg-raised max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:shadow-pop"
+      className="flex w-[360px] shrink-0 flex-col animate-settle border-l border-line bg-bg max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:shadow-pop"
     >
       {error && (
         <div className="p-5">
@@ -66,7 +67,7 @@ function TaskDetails({ task, close }: { task: Task; close: () => void }) {
 
   return (
     <>
-      <header className="flex h-11 shrink-0 items-center gap-1 pr-2 pl-5">
+      <header className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-5">
         <span className="min-w-0 flex-1 truncate text-xs text-faint">
           {parent ? (
             <button type="button" className="hover:text-ink" onClick={() => open(parent.id)}>
@@ -107,7 +108,7 @@ function TaskDetails({ task, close }: { task: Task; close: () => void }) {
           className="mt-3 min-h-14 text-[13.5px] text-soft"
         />
 
-        <dl className="mt-4 grid grid-cols-[104px_1fr] items-center gap-y-2">
+        <dl className="mt-4 grid grid-cols-[92px_1fr] items-center gap-y-1">
           <Field label="Status">
             <Select
               aria-label="Status"
@@ -263,14 +264,17 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+/** Reads as “Friday”. Focusing it shows the full date to type, and a click opens the picker. */
 export function DateField({
   label,
   value,
   onSave,
+  empty = 'None',
 }: {
   label: string
   value: string | null
   onSave: (value: string | null) => void
+  empty?: string
 }) {
   // Typing a date passes through partial and wrong ones, so it is saved on leaving the field.
   const [draft, setDraft] = useState<string | null>(null)
@@ -279,23 +283,36 @@ export function DateField({
     if (next !== null && (next || null) !== value) onSave(next || null)
   }
   return (
-    <span className="flex items-center gap-1">
-      <input
-        type="date"
-        aria-label={label}
-        value={draft ?? value ?? ''}
-        max="9999-12-31"
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => commit(draft)}
-        onKeyDown={(e) => e.key === 'Enter' && commit(draft)}
-        className={cx(inputClass, 'w-36', !value && draft === null && 'text-faint')}
-      />
+    <span className="group/date inline-flex items-center gap-1">
+      <span className="quiet relative inline-flex items-center">
+        <span aria-hidden="true" className={cx('peer-focus:opacity-0', !value && 'text-faint')}>
+          {value ? dueLabel(value) : empty}
+        </span>
+        <input
+          type="date"
+          aria-label={label}
+          title={
+            value ? fromIso(value).toLocaleDateString(undefined, { dateStyle: 'full' }) : label
+          }
+          value={draft ?? value ?? ''}
+          max="9999-12-31"
+          onClick={(e) => e.currentTarget.showPicker?.()}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => commit(draft)}
+          onKeyDown={(e) => e.key === 'Enter' && commit(draft)}
+          className="absolute inset-y-0 left-0 z-10 w-full min-w-8 rounded-md bg-hover px-[7px] opacity-0 focus:w-34 focus:opacity-100"
+        />
+      </span>
       {value && (
         <IconButton
           icon={X}
           label={`Clear ${label.toLowerCase()}`}
           tip={false}
-          onClick={() => commit('')}
+          className="size-6 opacity-0 group-hover/date:opacity-100 focus-visible:opacity-100"
+          onClick={() => {
+            setDraft(null)
+            onSave(null)
+          }}
         />
       )}
     </span>
@@ -318,19 +335,20 @@ function Estimate({
       onSave(minutes)
   }
   return (
-    <span className="flex items-center gap-2 text-[13px] text-faint">
+    <span className="flex items-center text-[13px] text-faint">
       <input
         type="number"
         aria-label="Estimate in minutes"
+        placeholder="None"
         min={1}
         step={5}
         value={draft ?? value ?? ''}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && commit()}
-        className={cx(inputClass, 'w-20 text-ink')}
+        className={'quiet field-sizing-content min-w-6 text-ink'}
       />
-      minutes
+      {(draft ?? value) !== null && <span className="-ml-1">minutes</span>}
     </span>
   )
 }
@@ -348,7 +366,7 @@ function TagEditor({ tags, onSave }: { tags: string[]; onSave: (tags: string[]) 
       {tags.map((tag) => (
         <span
           key={tag}
-          className="flex items-center gap-0.5 rounded bg-hover py-0.5 pr-0.5 pl-1.5 text-xs text-soft"
+          className="flex items-center gap-0.5 rounded-full py-px pr-1 pl-2 text-xs text-soft shadow-[inset_0_0_0_1px_var(--line)]"
         >
           {tag}
           <button
@@ -394,8 +412,8 @@ function Subtasks({ task }: { task: Task }) {
     queryFn: () => api.tasks({ scope: 'all', parent_id: task.id }),
   })
   return (
-    <section className="mt-6">
-      <h3 className="text-xs font-medium text-faint">Subtasks</h3>
+    <section className="mt-5 border-t border-line pt-4">
+      <h3 className="text-[12.5px] font-semibold">Subtasks</h3>
       <ul className="mt-1">
         {items.map((t) => (
           <li key={t.id} className="flex min-h-8 items-center gap-2.5">
@@ -464,15 +482,15 @@ export function Links({
   children: ReactNode
 }) {
   return (
-    <section className="mt-6">
-      <h3 className="text-xs font-medium text-faint">{title}</h3>
+    <section className="mt-5 border-t border-line pt-4">
+      <h3 className="text-[12.5px] font-semibold">{title}</h3>
       <ul className="mt-1">{children}</ul>
       {options.length > 0 && (
         <select
           aria-label={add}
           value=""
           onChange={(e) => e.target.value && onAdd(e.target.value)}
-          className="-ml-1 h-8 max-w-full bg-transparent text-[13px] text-faint outline-none hover:text-ink"
+          className="quiet text-faint hover:text-ink"
         >
           <option value="">{add}</option>
           {options.map((o) => (

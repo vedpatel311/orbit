@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { CircleCheck } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 
 import { Tabs } from '@/components/fields'
@@ -89,52 +90,58 @@ export function TasksPage() {
       ? [{ title: 'Latest first', tasks: done.data ?? [] }].filter((g) => g.tasks.length)
       : groupTasks(tasks.data ?? [], view, today())
 
+  const now = today()
+  const open = (tasks.data ?? []).filter((t) => t.status !== 'done' && !t.parent_id)
+  const counts = {
+    all: open.length,
+    today: open.filter((t) => t.due_date === now).length,
+    overdue: open.filter((t) => t.due_date && t.due_date < now).length,
+  }
+
   return (
     <>
-      <TopBar current="Tasks" />
-      <div className="flex-1 overflow-y-auto">
-        <div
-          className={cx('mx-auto px-8 pt-8 pb-20', view === 'board' ? 'max-w-6xl' : 'max-w-3xl')}
-        >
-          <h1 className="font-serif text-3xl font-semibold tracking-tight">Tasks</h1>
-          <div className="mt-4 mb-5 -ml-2">
-            <Tabs
-              label="View"
-              value={view}
-              options={VIEWS}
-              onChange={(next) => setParams({ view: next }, { replace: true })}
-            />
-          </div>
-          {view !== 'completed' && view !== 'overdue' && (
-            <QuickAdd defaults={view === 'today' ? { due_date: today() } : undefined} />
-          )}
-          {current.error && <Problem error={current.error} retry={() => current.refetch()} />}
-          {view === 'board' && tasks.data ? (
-            <div className="mt-5">
-              <Board tasks={tasks.data} />
-            </div>
-          ) : (
-            groups.map((group) => (
-              <section key={group.title} className="mt-6">
-                <h2
-                  className={cx(
-                    'mb-1 border-b border-line pb-1.5 text-[13px] font-semibold',
-                    group.title === 'Overdue' && 'text-danger',
-                  )}
-                >
-                  {group.title}{' '}
-                  <span className="ml-1 font-normal text-faint">{group.tasks.length}</span>
-                </h2>
-                <ul className="-mx-2">
-                  {group.tasks.map((task) => (
-                    <TaskRow key={task.id} task={task} />
-                  ))}
-                </ul>
-              </section>
-            ))
-          )}
-          {current.data && view !== 'board' && !groups.length && <Empty title={NOTHING[view]} />}
-        </div>
+      <TopBar current="Tasks" heading>
+        <Tabs
+          label="View"
+          value={view}
+          options={VIEWS}
+          counts={counts}
+          onChange={(next) => setParams({ view: next }, { replace: true })}
+        />
+      </TopBar>
+      <div className="flex flex-1 flex-col overflow-y-auto">
+        {view !== 'completed' && view !== 'overdue' && (
+          <QuickAdd flush defaults={view === 'today' ? { due_date: now } : undefined} />
+        )}
+        {current.error && <Problem error={current.error} retry={() => current.refetch()} />}
+        {view === 'board' && tasks.data ? (
+          <Board tasks={tasks.data} className="flex-1 p-4" />
+        ) : (
+          groups.map((group) => (
+            <section key={group.title}>
+              <h2
+                className={cx(
+                  'sticky top-0 z-10 flex h-8 items-center gap-2 border-b border-line bg-side px-6 text-[12.5px] font-semibold',
+                  group.title === 'Overdue' && 'text-danger',
+                )}
+              >
+                {group.title}
+                <span className="font-normal text-faint tabular-nums">{group.tasks.length}</span>
+              </h2>
+              <ul>
+                {group.tasks.map((task) => (
+                  <TaskRow key={task.id} task={task} flush />
+                ))}
+              </ul>
+            </section>
+          ))
+        )}
+        {current.data && view !== 'board' && !groups.length && (
+          <Empty title={NOTHING[view]} icon={CircleCheck}>
+            {view === 'all' &&
+              'Type one above. Dates, tags and priority are picked up as you write.'}
+          </Empty>
+        )}
       </div>
     </>
   )

@@ -16,6 +16,7 @@ class Project(IdMixin, TimestampMixin, Base):
     summary: Mapped[str] = mapped_column(Text, default="")
     objectives: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(16), default="active")
+    color: Mapped[str] = mapped_column(String(16), default="violet", server_default="violet")
     start_date: Mapped[date | None]
     due_date: Mapped[date | None]
     position: Mapped[float] = mapped_column(default=0.0)

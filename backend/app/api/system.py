@@ -4,7 +4,7 @@ from fastapi import APIRouter, Query, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
-from app.api.deps import Conf, Db
+from app.api.deps import Ai, Conf, Db
 from app.core.errors import NotFound
 from app.models import Page
 from app.schemas.core import (
@@ -30,11 +30,12 @@ def health(db: Db, config: Conf):
 @router.get("/search", response_model=list[SearchHit], tags=["search"])
 def run_search(
     db: Db,
+    ai: Ai,
     q: str = Query(max_length=300),
     kind: list[str] | None = Query(None),
     limit: int = Query(20, ge=1, le=100),
 ):
-    return search.search(db, q, kind, limit)
+    return search.search(db, q, kind, limit, ai.active_index())
 
 
 @router.post("/files", response_model=FileOut, status_code=201, tags=["files"])

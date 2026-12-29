@@ -164,7 +164,9 @@ export function HistoryDialog({
             {revision.data && (
               <>
                 <div className="mb-3 flex items-center gap-3">
-                  <h3 className="flex-1 truncate font-serif text-xl">{pageTitle(revision.data)}</h3>
+                  <h3 className="flex-1 truncate text-lg font-semibold">
+                    {pageTitle(revision.data)}
+                  </h3>
                   <Button
                     variant="primary"
                     onClick={() =>

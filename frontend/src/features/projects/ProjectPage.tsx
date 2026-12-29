@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Ellipsis, FilePlus2, Plus, Trash2, X } from 'lucide-react'
-import { useState } from 'react'
+import { Popover } from 'radix-ui'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
-import { Progress, Tabs, TextArea } from '@/components/fields'
+import { Tabs, TextArea } from '@/components/fields'
+import { OrbitRing } from '@/components/OrbitRing'
 import { PageIcon } from '@/components/PageIcon'
 import { Empty, IconButton, Menu, Problem } from '@/components/ui'
 import { usePages } from '@/features/pages/usePages'
@@ -15,9 +17,9 @@ import { byUrgency } from '@/features/tasks/TasksPage'
 import { TopBar } from '@/layouts/TopBar'
 import { api } from '@/services/api'
 import { useUi } from '@/stores/ui'
-import type { Milestone, ProjectDetail, Task } from '@/types'
+import type { Milestone, ProjectColor, ProjectDetail, Task } from '@/types'
 import { cx, pageTitle, timeAgo } from '@/utils'
-import { daysBetween, dueLabel, today } from '@/utils/dates'
+import { addDays, daysBetween, dueLabel, fromIso, today } from '@/utils/dates'
 
 import { progressText, StatusSelect, useProjectUpdate } from './ProjectsPage'
 
@@ -111,116 +113,183 @@ function Loaded({ project }: { project: ProjectDetail }) {
           />
         }
       />
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-5xl px-8 pt-8 pb-20">
-          <TextArea
-            singleLine
-            label="Project name"
-            value={project.name}
-            onSave={(name) => update.mutate({ id: project.id, name })}
-            className="font-serif text-3xl font-semibold tracking-tight"
-          />
+      <div className="flex-1 overflow-y-auto lg:grid lg:grid-cols-[1fr_290px]">
+        <div className="min-w-0 pt-7 pb-16">
+          <div className="flex items-start gap-4 px-6">
+            <ColorPicker
+              value={project.color}
+              onPick={(color) => update.mutate({ id: project.id, color })}
+            >
+              <OrbitRing
+                value={project.progress}
+                color={project.color}
+                size={46}
+                label="Project progress"
+              />
+            </ColorPicker>
+            <div className="min-w-0 flex-1">
+              <TextArea
+                singleLine
+                label="Project name"
+                value={project.name}
+                onSave={(name) => update.mutate({ id: project.id, name })}
+                className="text-[22px] leading-tight font-semibold tracking-[-0.02em]"
+              />
+              <p className="mt-0.5 text-[13px] text-faint">
+                {project.progress === null ? 'No tasks yet' : `${progressText(project)} done`}
+              </p>
+            </div>
+          </div>
           <TextArea
             label="Summary"
             placeholder="What is this project about?"
             value={project.summary}
             onSave={(summary) => update.mutate({ id: project.id, summary })}
-            className="mt-1 text-soft"
+            className="mt-4 px-6 text-soft"
           />
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-faint">
-            <StatusSelect project={project} />
-            <span className="flex items-center gap-2">
-              Starts
+          <div className="mt-6 flex h-10 items-center border-b border-line px-6">
+            <h2 className="flex-1 text-[13px] font-semibold">Tasks</h2>
+            <Tabs
+              label="Task view"
+              value={view}
+              options={VIEWS}
+              onChange={(next) => setParams({ view: next }, { replace: true })}
+            />
+          </div>
+          {view !== 'timeline' && (
+            <QuickAdd flush defaults={{ project_id: project.id }} placeholder="Add a task" />
+          )}
+          {view === 'list' && <TaskList tasks={tasks} />}
+          {view === 'board' && <Board tasks={tasks} showProject={false} className="p-4" />}
+          {view === 'timeline' && <Timeline project={project} tasks={tasks} />}
+        </div>
+        <div className="border-line px-5 pt-7 pb-16 max-lg:border-t lg:border-l">
+          <dl className="mb-5 grid grid-cols-[72px_1fr] items-center gap-y-1 text-[13px]">
+            <dt className="text-faint">Status</dt>
+            <dd>
+              <StatusSelect project={project} />
+            </dd>
+            <dt className="text-faint">Starts</dt>
+            <dd>
               <DateField
                 label="Start date"
                 value={project.start_date}
                 onSave={(start_date) => update.mutate({ id: project.id, start_date })}
               />
-            </span>
-            <span className="flex items-center gap-2">
-              Due
+            </dd>
+            <dt className="text-faint">Due</dt>
+            <dd>
               <DateField
                 label="Due date"
                 value={project.due_date}
                 onSave={(due_date) => update.mutate({ id: project.id, due_date })}
               />
-            </span>
-          </div>
-          {project.progress !== null && (
-            <div className="mt-5 max-w-md">
-              <Progress value={project.progress} label="Project progress" />
-              <p className="mt-1.5 text-xs text-faint">{progressText(project)} done</p>
-            </div>
-          )}
-
-          <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_260px]">
-            <div className="min-w-0">
-              <div className="mb-3 flex items-center">
-                <h2 className="flex-1 text-[15px] font-semibold">Tasks</h2>
-                <Tabs
-                  label="Task view"
-                  value={view}
-                  options={VIEWS}
-                  onChange={(next) => setParams({ view: next }, { replace: true })}
-                />
-              </div>
-              {view !== 'timeline' && (
-                <QuickAdd defaults={{ project_id: project.id }} placeholder="Add a task" />
-              )}
-              {view === 'list' && <TaskList tasks={tasks} />}
-              {view === 'board' && (
-                <div className="mt-4">
-                  <Board tasks={tasks} showProject={false} />
-                </div>
-              )}
-              {view === 'timeline' && <Timeline project={project} tasks={tasks} />}
-            </div>
-            <div>
-              <section>
-                <h3 className="text-xs font-medium text-faint">Objectives</h3>
-                <TextArea
-                  label="Objectives"
-                  placeholder="What does success look like?"
-                  value={project.objectives}
-                  onSave={(objectives) => update.mutate({ id: project.id, objectives })}
-                  className="mt-1 text-[13px]"
-                />
-              </section>
-              <Milestones project={project} change={change} />
-              <Links
-                title="Pages"
-                add="Link a page"
-                options={pages
-                  .filter((p) => !linked.includes(p.id))
-                  .map((p) => ({ id: p.id, label: pageTitle(p) }))}
-                onAdd={(id) => change(() => api.setProjectPages(project.id, [...linked, id]))}
+            </dd>
+          </dl>
+          <section className="border-t border-line pt-4">
+            <h3 className="text-[12.5px] font-semibold">Objectives</h3>
+            <TextArea
+              label="Objectives"
+              placeholder="What does success look like?"
+              value={project.objectives}
+              onSave={(objectives) => update.mutate({ id: project.id, objectives })}
+              className="mt-1 text-[13px]"
+            />
+          </section>
+          <Milestones project={project} change={change} />
+          <Links
+            title="Pages"
+            add="Link a page"
+            options={pages
+              .filter((p) => !linked.includes(p.id))
+              .map((p) => ({ id: p.id, label: pageTitle(p) }))}
+            onAdd={(id) => change(() => api.setProjectPages(project.id, [...linked, id]))}
+          >
+            {project.pages.map((p) => (
+              <LinkedRow
+                key={p.id}
+                label={pageTitle(p)}
+                onRemove={() =>
+                  change(() =>
+                    api.setProjectPages(
+                      project.id,
+                      linked.filter((id) => id !== p.id),
+                    ),
+                  )
+                }
               >
-                {project.pages.map((p) => (
-                  <LinkedRow
-                    key={p.id}
-                    label={pageTitle(p)}
-                    onRemove={() =>
-                      change(() =>
-                        api.setProjectPages(
-                          project.id,
-                          linked.filter((id) => id !== p.id),
-                        ),
-                      )
-                    }
-                  >
-                    <Link to={`/pages/${p.id}`} className="flex min-w-0 items-center gap-2">
-                      <PageIcon name={p.icon} />
-                      <span className="truncate">{pageTitle(p)}</span>
-                    </Link>
-                  </LinkedRow>
-                ))}
-              </Links>
-              <ActivityList projectId={project.id} stamp={tasks} />
-            </div>
-          </div>
+                <Link to={`/pages/${p.id}`} className="flex min-w-0 items-center gap-2">
+                  <PageIcon name={p.icon} />
+                  <span className="truncate">{pageTitle(p)}</span>
+                </Link>
+              </LinkedRow>
+            ))}
+          </Links>
+          <ActivityList projectId={project.id} stamp={tasks} />
         </div>
       </div>
     </>
+  )
+}
+
+const COLORS: Record<ProjectColor, string> = {
+  violet: 'Violet',
+  blue: 'Blue',
+  teal: 'Teal',
+  green: 'Green',
+  amber: 'Amber',
+  rose: 'Rose',
+}
+
+function ColorPicker({
+  value,
+  onPick,
+  children,
+}: {
+  value: ProjectColor
+  onPick: (color: ProjectColor) => void
+  children: ReactNode
+}) {
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          aria-label="Change colour"
+          title="Change colour"
+          className="rounded-full transition-transform hover:scale-105"
+        >
+          {children}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          sideOffset={6}
+          className="animate-pop z-50 flex gap-1 rounded-lg bg-raised p-2 shadow-pop"
+        >
+          {(Object.keys(COLORS) as ProjectColor[]).map((color) => (
+            <Popover.Close asChild key={color}>
+              <button
+                type="button"
+                data-color={color}
+                aria-label={COLORS[color]}
+                aria-pressed={color === value}
+                onClick={() => onPick(color)}
+                className="flex size-7 items-center justify-center rounded-md hover:bg-hover"
+              >
+                <span
+                  className={cx(
+                    'size-4 rounded-full bg-tint',
+                    color === value && 'ring-2 ring-tint ring-offset-2 ring-offset-raised',
+                  )}
+                />
+              </button>
+            </Popover.Close>
+          ))}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }
 
@@ -230,18 +299,24 @@ function TaskList({ tasks }: { tasks: Task[] }) {
   const done = top.filter((t) => t.status === 'done')
   return (
     <>
-      <ul className="-mx-2 mt-3">
+      <ul>
         {open.map((t) => (
-          <TaskRow key={t.id} task={t} showProject={false} />
+          <TaskRow key={t.id} task={t} showProject={false} flush />
         ))}
       </ul>
-      {!top.length && <Empty title="No tasks in this project yet" />}
+      {!top.length && (
+        <div className="px-6">
+          <Empty title="No tasks in this project yet" />
+        </div>
+      )}
       {done.length > 0 && (
-        <details className="mt-4">
-          <summary className="text-[13px] text-faint">{done.length} completed</summary>
-          <ul className="-mx-2 mt-1">
+        <details>
+          <summary className="flex h-9 items-center border-b border-line/70 px-6 text-[13px] text-faint hover:text-ink">
+            {done.length} completed
+          </summary>
+          <ul>
             {done.map((t) => (
-              <TaskRow key={t.id} task={t} showProject={false} />
+              <TaskRow key={t.id} task={t} showProject={false} flush />
             ))}
           </ul>
         </details>
@@ -261,8 +336,8 @@ function Milestones({
   const set = (m: Milestone, body: Parameters<typeof api.updateMilestone>[2]) =>
     change(() => api.updateMilestone(project.id, m.id, body))
   return (
-    <section className="mt-6">
-      <h3 className="text-xs font-medium text-faint">Milestones</h3>
+    <section className="mt-5 border-t border-line pt-4">
+      <h3 className="text-[12.5px] font-semibold">Milestones</h3>
       <ul className="mt-1">
         {project.milestones.map((m) => (
           <li key={m.id} className="group flex items-start gap-2.5 py-1.5 text-[13px]">
@@ -352,7 +427,9 @@ function Timeline({ project, tasks }: { project: ProjectDetail; tasks: Task[] })
   ].sort((a, b) => a.from.localeCompare(b.from))
   if (!rows.length)
     return (
-      <Empty title="Nothing to plot yet">Tasks and milestones appear once they have dates.</Empty>
+      <div className="px-6">
+        <Empty title="Nothing to plot yet">Tasks and milestones appear once they have dates.</Empty>
+      </div>
     )
   const marks = [
     ...rows.flatMap((r) => [r.from, r.to]),
@@ -362,22 +439,36 @@ function Timeline({ project, tasks }: { project: ProjectDetail; tasks: Task[] })
   const first = marks[0]!
   const span = Math.max(1, daysBetween(first, marks.at(-1)!) + 1)
   const at = (iso: string) => (daysBetween(first, iso) / span) * 100
+  // Whole weeks apart, and never more than about six labels.
+  const step = Math.max(1, Math.ceil(span / 7 / 6)) * 7
+  const ticks = Array.from({ length: Math.ceil(span / step) }, (_, i) => addDays(first, i * step))
   return (
-    <div className="relative mt-2">
-      <div className="mb-1 ml-[36%] flex justify-between text-xs text-faint">
-        <span>{dueLabel(first)}</span>
-        <span>{dueLabel(marks.at(-1)!)}</span>
+    <div className="relative px-6 pt-3" data-color={project.color}>
+      <div className="relative mb-1 ml-[36%] h-5 text-xs text-faint">
+        {ticks.map((day) => (
+          <span key={day} className="absolute whitespace-nowrap" style={{ left: `${at(day)}%` }}>
+            {fromIso(day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+          </span>
+        ))}
       </div>
       <ul>
         {rows.map((r) => (
-          <li key={r.id} className="flex h-8 items-center text-[13px]">
+          <li key={r.id} className="flex h-9 items-center text-[13px]">
             <span className={cx('w-[36%] truncate pr-3', r.done && 'text-faint line-through')}>
               {r.label}
             </span>
-            <span className="relative h-full flex-1 border-l border-line">
+            <span className="relative h-full flex-1">
+              {ticks.map((day) => (
+                <span
+                  key={day}
+                  aria-hidden="true"
+                  className="absolute inset-y-0 w-px bg-line"
+                  style={{ left: `${at(day)}%` }}
+                />
+              ))}
               <span
                 aria-hidden="true"
-                className="absolute inset-y-0 w-px bg-accent/50"
+                className="absolute inset-y-0 w-px bg-ink/40"
                 style={{ left: `${at(today())}%` }}
               />
               <span
@@ -386,8 +477,8 @@ function Timeline({ project, tasks }: { project: ProjectDetail; tasks: Task[] })
                 }
                 className={cx(
                   'absolute top-1/2 -translate-y-1/2',
-                  r.point ? 'size-2.5 rotate-45 rounded-[2px]' : 'h-3 min-w-2 rounded-sm',
-                  r.done ? 'bg-faint/50' : r.to < today() ? 'bg-danger' : 'bg-accent',
+                  r.point ? 'size-2.5 rotate-45 rounded-[2px]' : 'h-4 min-w-2 rounded-[5px]',
+                  r.done ? 'bg-faint/50' : r.to < today() ? 'bg-danger' : 'bg-tint',
                 )}
                 style={{
                   left: `${at(r.from)}%`,
@@ -419,8 +510,8 @@ function ActivityList({ projectId, stamp }: { projectId: string; stamp: unknown 
     placeholderData: (old) => old,
   })
   return (
-    <section className="mt-6">
-      <h3 className="text-xs font-medium text-faint">Activity</h3>
+    <section className="mt-5 border-t border-line pt-4">
+      <h3 className="text-[12.5px] font-semibold">Activity</h3>
       <ul className="mt-1.5 space-y-1.5 text-[13px]">
         {data.slice(0, 12).map((a) => (
           <li key={a.id} className="text-soft">

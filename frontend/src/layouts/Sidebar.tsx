@@ -14,39 +14,60 @@ import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
 import { Logo } from '@/components/Logo'
+import { OrbitRing } from '@/components/OrbitRing'
 import { PageIcon } from '@/components/PageIcon'
 import { IconButton } from '@/components/ui'
 import { PageTree } from '@/features/pages/PageTree'
 import { usePageActions, usePages } from '@/features/pages/usePages'
-import { useUi } from '@/stores/ui'
+import { useActiveTasks, useProjects } from '@/features/tasks/useTasks'
+import { isNarrow, useUi } from '@/stores/ui'
 import { cx, pageTitle } from '@/utils'
+import { today } from '@/utils/dates'
 
-const row = 'flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-[13px] hover:bg-hover'
+import { QuickCreate } from './QuickCreate'
+
+const row =
+  'flex h-7.5 w-full items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors hover:bg-active/60'
+const here = 'bg-bg font-medium text-ink shadow-lift hover:bg-bg'
 
 export function Sidebar() {
   const { toggleSidebar, setPalette } = useUi()
   const { data: pages, error } = usePages()
   const { create } = usePageActions()
+  const { data: projects = [] } = useProjects()
+  const { data: tasks = [] } = useActiveTasks()
   const favorites = pages?.filter((p) => p.is_favorite) ?? []
+  const active = projects.filter((p) => p.status === 'active').slice(0, 8)
+  const due = tasks.filter(
+    (t) => t.status !== 'done' && !t.parent_id && t.due_date && t.due_date <= today(),
+  ).length
   return (
     <aside
       aria-label="Sidebar"
-      className="flex w-62 shrink-0 flex-col border-r border-line bg-side max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-30 max-md:shadow-pop"
+      onClick={(e) => {
+        if (isNarrow() && (e.target as Element).closest('a')) toggleSidebar()
+      }}
+      className="flex w-60 shrink-0 flex-col bg-frame max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-30 max-md:shadow-pop"
     >
-      <div className="flex h-11 items-center gap-2 pr-2 pl-4">
-        <Logo />
-        <span className="flex-1 font-semibold tracking-tight">Orbit</span>
+      <div className="flex h-13 items-center gap-2 pr-2 pl-4">
+        <Logo size={22} />
+        <span className="flex-1 text-[15px] font-semibold tracking-[-0.015em]">Orbit</span>
         <IconButton icon={PanelLeft} label="Hide sidebar" shortcut="⌘\" onClick={toggleSidebar} />
+        <QuickCreate />
       </div>
       <div className="px-2">
-        <button type="button" className={cx(row, 'text-soft')} onClick={() => setPalette(true)}>
+        <button
+          type="button"
+          className="mb-2.5 flex h-8 w-full items-center gap-2.5 rounded-md bg-bg px-2 text-[13px] text-faint shadow-lift hover:text-ink"
+          onClick={() => setPalette(true)}
+        >
           <Search size={15} strokeWidth={1.8} />
           <span className="flex-1 text-left">Search</span>
-          <kbd className="font-sans text-xs text-faint">⌘K</kbd>
+          <kbd className="font-sans text-xs">⌘K</kbd>
         </button>
         <NavRow to="/" icon={House} label="Home" />
-        <NavRow to="/tasks" icon={CircleCheck} label="Tasks" />
-        <NavRow to="/projects" icon={Folders} label="Projects" within />
+        <NavRow to="/tasks" icon={CircleCheck} label="Tasks" count={due} countLabel="due" />
+        <NavRow to="/projects" icon={Folders} label="Projects" />
         <NavRow to="/calendar" icon={CalendarDays} label="Calendar" />
       </div>
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
@@ -56,10 +77,24 @@ export function Sidebar() {
               <NavLink
                 key={p.id}
                 to={`/pages/${p.id}`}
-                className={({ isActive }) => cx(row, isActive && 'bg-active')}
+                className={({ isActive }) => cx(row, isActive && here)}
               >
                 <PageIcon name={p.icon} />
                 <span className="truncate">{pageTitle(p)}</span>
+              </NavLink>
+            ))}
+          </Group>
+        )}
+        {active.length > 0 && (
+          <Group title="Active projects">
+            {active.map((p) => (
+              <NavLink
+                key={p.id}
+                to={`/projects/${p.id}`}
+                className={({ isActive }) => cx(row, isActive && here)}
+              >
+                <OrbitRing value={p.progress} color={p.color} size={17} />
+                <span className="truncate">{p.name}</span>
               </NavLink>
             ))}
           </Group>
@@ -89,7 +124,7 @@ export function Sidebar() {
           {pages && <PageTree pages={pages} />}
         </Group>
       </div>
-      <div className="border-t border-line p-2">
+      <div className="p-2">
         <NavRow to="/trash" icon={Trash2} label="Trash" />
         <NavRow to="/settings" icon={Settings} label="Settings" />
       </div>
@@ -121,21 +156,24 @@ function NavRow({
   to,
   icon: Icon,
   label,
-  within = false,
+  count = 0,
+  countLabel,
 }: {
   to: string
   icon: LucideIcon
   label: string
-  /** Stay highlighted on the pages below this one. */
-  within?: boolean
+  count?: number
+  countLabel?: string
 }) {
   return (
-    <NavLink
-      to={to}
-      end={!within}
-      className={({ isActive }) => cx(row, isActive ? 'bg-active font-medium' : 'text-soft')}
-    >
-      <Icon size={15} strokeWidth={1.8} /> {label}
+    <NavLink to={to} end className={({ isActive }) => cx(row, isActive ? here : 'text-soft')}>
+      <Icon size={16} strokeWidth={1.8} />
+      <span className="flex-1">{label}</span>
+      {count > 0 && (
+        <span className="text-xs text-faint tabular-nums" title={`${count} ${countLabel}`}>
+          {count}
+        </span>
+      )}
     </NavLink>
   )
 }

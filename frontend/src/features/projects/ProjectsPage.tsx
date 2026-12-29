@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Folders, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
-import { inputClass, Progress, Select, Tabs } from '@/components/fields'
+import { inputClass, Select, Tabs } from '@/components/fields'
+import { OrbitRing } from '@/components/OrbitRing'
 import { Button, Dialog, Empty, Problem } from '@/components/ui'
 import { useProjects } from '@/features/tasks/useTasks'
 import { TopBar } from '@/layouts/TopBar'
@@ -46,7 +47,7 @@ export function progressText(p: Project) {
 export function ProjectsPage() {
   const projects = useProjects()
   const [params, setParams] = useSearchParams()
-  const [creating, setCreating] = useState(false)
+  const creating = params.has('new')
   const requested = params.get('view') as View
   const view: View = requested in VIEWS ? requested : 'list'
   const items = projects.data ?? []
@@ -57,60 +58,67 @@ export function ProjectsPage() {
 
   return (
     <>
-      <TopBar current="Projects" />
+      <TopBar
+        current="Projects"
+        heading
+        actions={
+          <Button
+            variant="primary"
+            className="mr-1"
+            onClick={() => setParams({ view, new: '1' }, { replace: true })}
+          >
+            <Plus size={14} /> New project
+          </Button>
+        }
+      >
+        <Tabs
+          label="View"
+          value={view}
+          options={VIEWS}
+          onChange={(next) => setParams({ view: next }, { replace: true })}
+        />
+      </TopBar>
       <div className="flex-1 overflow-y-auto">
-        <div className={cx('mx-auto px-8 pt-8 pb-20', view === 'list' ? 'max-w-3xl' : 'max-w-5xl')}>
-          <div className="flex items-center">
-            <h1 className="flex-1 font-serif text-3xl font-semibold tracking-tight">Projects</h1>
-            <Button variant="primary" onClick={() => setCreating(true)}>
-              <Plus size={14} /> New project
-            </Button>
-          </div>
+        <div className={cx(view === 'board' && 'p-4', view === 'table' && 'px-6 py-2')}>
           {projects.error && <Problem error={projects.error} retry={() => projects.refetch()} />}
           {projects.data?.length === 0 && (
-            <Empty title="No projects yet">
-              A project brings tasks, milestones and pages together and shows how far along they
+            <Empty title="No projects yet" icon={Folders}>
+              A project brings tasks, milestones and pages together, and shows how far along they
               are.
             </Empty>
-          )}
-          {items.length > 0 && (
-            <div className="mt-4 mb-2 -ml-2">
-              <Tabs
-                label="View"
-                value={view}
-                options={VIEWS}
-                onChange={(next) => setParams({ view: next }, { replace: true })}
-              />
-            </div>
           )}
           {view === 'table' && items.length > 0 && <Table items={items} />}
           {view === 'list' &&
             groups
               .filter((g) => g.items.length)
               .map((group) => (
-                <section key={group.status} className="mt-5">
-                  <h2 className="border-b border-line pb-1.5 text-[13px] font-semibold">
+                <section key={group.status}>
+                  <h2 className="flex h-8 items-center gap-2 border-b border-line bg-side px-6 text-[12.5px] font-semibold">
                     {PROJECT_STATUSES[group.status]}
+                    <span className="font-normal text-faint tabular-nums">
+                      {group.items.length}
+                    </span>
                   </h2>
-                  <ul className="-mx-3">
+                  <ul>
                     {group.items.map((p) => (
                       <li key={p.id}>
                         <Link
                           to={`/projects/${p.id}`}
-                          className="grid grid-cols-[1fr_150px_90px] items-center gap-6 rounded-md px-3 py-2.5 hover:bg-hover"
+                          className="flex items-center gap-4 border-b border-line/70 px-6 py-3 hover:bg-hover"
                         >
-                          <span className="min-w-0">
+                          <OrbitRing value={p.progress} color={p.color} size={34} />
+                          <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium">{p.name}</span>
-                            <span className="block truncate text-xs text-faint">
-                              {p.summary || progressText(p)}
+                            <span className="block truncate text-[13px] text-faint">
+                              {p.summary || 'No summary yet'}
                             </span>
                           </span>
-                          {p.progress !== null ? (
-                            <Progress value={p.progress} label={`${p.name}: ${progressText(p)}`} />
-                          ) : (
-                            <span />
-                          )}
-                          <Due project={p} />
+                          <span className="text-xs text-faint max-md:hidden">
+                            {progressText(p)}
+                          </span>
+                          <span className="min-w-20 text-right">
+                            <Due project={p} />
+                          </span>
                         </Link>
                       </li>
                     ))}
@@ -118,26 +126,30 @@ export function ProjectsPage() {
                 </section>
               ))}
           {view === 'board' && items.length > 0 && (
-            <div className="mt-3 grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-4 gap-3">
               {groups.map((group) => (
                 <section
                   key={group.status}
                   aria-label={PROJECT_STATUSES[group.status]}
-                  className="min-w-0 rounded-lg bg-side p-2.5"
+                  className="min-w-0 rounded-lg bg-side p-2"
                 >
-                  <h2 className="px-1 pb-2 text-[13px] font-medium">
+                  <h2 className="h-8 px-2 pt-1 text-[13px] font-semibold">
                     {PROJECT_STATUSES[group.status]}{' '}
                     <span className="ml-1 font-normal text-faint">{group.items.length}</span>
                   </h2>
                   {group.items.map((p) => (
                     <div
                       key={p.id}
-                      className="mb-2 rounded-md border border-line bg-raised p-3 text-[13px]"
+                      className="mb-2 rounded-lg bg-raised p-3 text-[13px] shadow-lift"
                     >
-                      <Link to={`/projects/${p.id}`} className="block font-medium break-words">
+                      <Link
+                        to={`/projects/${p.id}`}
+                        className="flex items-start gap-2.5 font-medium break-words"
+                      >
+                        <OrbitRing value={p.progress} color={p.color} size={20} />
                         {p.name}
                       </Link>
-                      <p className="mt-0.5 mb-2 text-xs text-faint">{progressText(p)}</p>
+                      <p className="mt-1 mb-1 text-xs text-faint">{progressText(p)}</p>
                       <StatusSelect project={p} />
                     </div>
                   ))}
@@ -147,7 +159,7 @@ export function ProjectsPage() {
           )}
         </div>
       </div>
-      {creating && <NewProject onClose={() => setCreating(false)} />}
+      {creating && <NewProject onClose={() => setParams({ view }, { replace: true })} />}
     </>
   )
 }
@@ -180,7 +192,7 @@ export function StatusSelect({ project }: { project: Project }) {
 
 function Table({ items }: { items: Project[] }) {
   return (
-    <table className="mt-3 w-full text-left text-[13px]">
+    <table className="w-full text-left text-[13px]">
       <thead className="border-b border-line text-xs text-faint">
         <tr>
           {['Name', 'Status', 'Tasks', 'Milestones', 'Progress', 'Due'].map((h) => (
@@ -194,7 +206,8 @@ function Table({ items }: { items: Project[] }) {
         {items.map((p) => (
           <tr key={p.id} className="border-b border-line">
             <td className="py-2 pr-4 font-medium">
-              <Link to={`/projects/${p.id}`} className="hover:underline">
+              <Link to={`/projects/${p.id}`} className="flex items-center gap-2.5 hover:underline">
+                <OrbitRing value={p.progress} color={p.color} size={18} />
                 {p.name}
               </Link>
             </td>

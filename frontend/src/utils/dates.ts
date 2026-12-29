@@ -17,6 +17,11 @@ export function addDays(iso: string, days: number) {
   return toIso(date)
 }
 
+export function startOfWeek(iso: string, monday: boolean) {
+  const day = fromIso(iso).getDay()
+  return addDays(iso, -(monday ? (day + 6) % 7 : day))
+}
+
 export function daysBetween(from: string, to: string) {
   return Math.round((fromIso(to).getTime() - fromIso(from).getTime()) / 86_400_000)
 }

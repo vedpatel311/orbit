@@ -4,44 +4,85 @@
 
 :root {
   color-scheme: light;
+  --frame: #eeeef4;
   --bg: #ffffff;
-  --side: #f8fafc;
+  --side: #f8f8fb;
   --raised: #ffffff;
-  --hover: #eef1f6;
-  --active: #e5e9f1;
-  --line: #e3e7ee;
+  --hover: #f1f1f6;
+  --active: #e6e6ef;
+  --line: #e7e7ef;
   --ink: #11111b;
-  --soft: #4d5164;
-  --faint: #6b7084;
+  --soft: #494b5e;
+  --faint: #696b80;
   --accent: #7c3aed;
-  --accent-soft: #f1ecfe;
+  --accent-soft: #f2edfe;
   --on-accent: #ffffff;
   --danger: #c02637;
   --warn: #92580a;
-  --shadow: 0 1px 2px rgb(17 17 27 / 0.06), 0 12px 32px -8px rgb(17 17 27 / 0.18);
+  --violet: #7c3aed;
+  --blue: #2f6fe4;
+  --teal: #0f8f86;
+  --green: #3a9150;
+  --amber: #c77d10;
+  --rose: #d53f6b;
+  --lift: 0 0 0 1px rgb(17 17 27 / 0.06), 0 1px 2px rgb(17 17 27 / 0.07);
+  --shadow: 0 0 0 1px rgb(17 17 27 / 0.05), 0 16px 40px -12px rgb(17 17 27 / 0.28);
 }
 
 .dark {
   color-scheme: dark;
+  --frame: #09090f;
   --bg: #11111b;
-  --side: #0c0c14;
+  --side: #161622;
   --raised: #1a1a27;
-  --hover: #1d1d2b;
-  --active: #272738;
-  --line: #262637;
+  --hover: #1c1c2a;
+  --active: #29293b;
+  --line: #232333;
   --ink: #f1f3f8;
-  --soft: #b3b6c8;
-  --faint: #8b8fa6;
-  --accent: #c4b5fd;
-  --accent-soft: #251f3d;
+  --soft: #b6b8ca;
+  --faint: #8d90a8;
+  --accent: #a78bfa;
+  --accent-soft: #231d3b;
   --on-accent: #11111b;
   --danger: #ff8593;
   --warn: #f0b95c;
-  --shadow: 0 0 0 1px rgb(255 255 255 / 0.04), 0 16px 40px -8px rgb(0 0 0 / 0.7);
+  --violet: #a78bfa;
+  --blue: #7ba6ff;
+  --teal: #4cc9bd;
+  --green: #74cc86;
+  --amber: #eeb04f;
+  --rose: #fb87a5;
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow: 0 0 0 1px rgb(255 255 255 / 0.07), 0 18px 44px -10px rgb(0 0 0 / 0.75);
+}
+
+/* A project's colour. Whatever shows something of the project uses var(--c). */
+:root {
+  --c: var(--accent);
+}
+[data-color='violet'] {
+  --c: var(--violet);
+}
+[data-color='blue'] {
+  --c: var(--blue);
+}
+[data-color='teal'] {
+  --c: var(--teal);
+}
+[data-color='green'] {
+  --c: var(--green);
+}
+[data-color='amber'] {
+  --c: var(--amber);
+}
+[data-color='rose'] {
+  --c: var(--rose);
 }
 
 @theme inline {
   --color-*: initial;
+  --color-frame: var(--frame);
+  --color-tint: var(--c);
   --color-bg: var(--bg);
   --color-side: var(--side);
   --color-raised: var(--raised);
@@ -58,9 +99,10 @@
   --color-warn: var(--warn);
   --color-midnight: #11111b;
   --shadow-pop: var(--shadow);
+  --shadow-lift: var(--lift);
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
-  --font-serif: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --animate-settle: settle 160ms ease-out;
   --animate-pop: pop 120ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
@@ -71,6 +113,13 @@
   }
 }
 
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
 @layer base {
   html,
   body,
@@ -78,7 +127,7 @@
     height: 100%;
   }
   body {
-    background: var(--bg);
+    background: var(--frame);
     color: var(--ink);
     font-size: 14px;
     line-height: 1.5;
@@ -104,6 +153,42 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Selects and dates that read as plain values until they are used. */
+.quiet {
+  height: 28px;
+  max-width: 100%;
+  margin-left: -7px;
+  padding-inline: 7px;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 13px;
+  outline: none;
+}
+select.quiet {
+  appearance: none;
+  text-overflow: ellipsis;
+}
+.quiet:hover,
+.quiet:focus,
+.quiet:focus-within {
+  background: var(--hover);
+}
+.quiet:focus-visible {
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.quiet option {
+  background: var(--raised);
+  color: var(--ink);
+}
+.quiet input[type='number'] {
+  appearance: textfield;
+}
+
+/* Something on the calendar, in its project's colour. */
+.tinted {
+  background: color-mix(in srgb, var(--c) 15%, var(--bg));
 }
 
 /* --- Editor: BlockNote themed with Orbit's tokens --- */

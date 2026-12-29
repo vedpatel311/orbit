@@ -24,7 +24,15 @@ export const STATUSES: Record<TaskStatus, string> = {
 }
 type Drop = { status: TaskStatus; beforeId: string | null }
 
-export function Board({ tasks, showProject = true }: { tasks: Task[]; showProject?: boolean }) {
+export function Board({
+  tasks,
+  showProject = true,
+  className,
+}: {
+  tasks: Task[]
+  showProject?: boolean
+  className?: string
+}) {
   const { move } = useTaskActions()
   const { data: projects } = useProjects()
   const [dragged, setDragged] = useState<Task | null>(null)
@@ -68,7 +76,7 @@ export function Board({ tasks, showProject = true }: { tasks: Task[]; showProjec
         finish()
       }}
     >
-      <div className="grid min-h-80 grid-cols-3 gap-4">
+      <div className={cx('grid min-h-80 grid-cols-3 gap-3', className)}>
         {(Object.keys(STATUSES) as TaskStatus[]).map((status) => (
           <Column key={status} status={status} count={column(status).length}>
             {column(status).map((task) => (
@@ -106,10 +114,10 @@ function Column({
     <section
       ref={setNodeRef}
       aria-label={STATUSES[status]}
-      className="flex min-w-0 flex-col rounded-lg bg-side p-2.5"
+      className="flex min-w-0 flex-col rounded-lg bg-side p-2"
     >
-      <h2 className="flex gap-2 px-1 pb-1 text-[13px] font-medium">
-        {STATUSES[status]} <span className="font-normal text-faint">{count}</span>
+      <h2 className="flex h-8 gap-2 px-2 pt-1 text-[13px] font-semibold">
+        {STATUSES[status]} <span className="font-normal text-faint tabular-nums">{count}</span>
       </h2>
       {children}
     </section>
@@ -148,7 +156,7 @@ function CardBody({
   return (
     <div
       className={cx(
-        'flex gap-2.5 rounded-md border border-line bg-raised p-2.5 text-[13px] hover:border-faint/60',
+        'flex gap-2.5 rounded-lg bg-raised p-3 text-[13px] shadow-lift transition-shadow hover:shadow-pop',
         className,
       )}
     >
@@ -159,7 +167,7 @@ function CardBody({
         <span className={cx('break-words', task.status === 'done' && 'text-faint line-through')}>
           {task.title}
         </span>
-        <TaskMeta task={task} project={project} className="mt-1 empty:hidden" />
+        <TaskMeta task={task} project={project} className="mt-1.5 empty:hidden" />
       </button>
     </div>
   )

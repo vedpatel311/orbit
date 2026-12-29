@@ -124,7 +124,10 @@ export const api = {
   updateProject: (
     id: string,
     body: Partial<
-      Pick<T.Project, 'name' | 'summary' | 'objectives' | 'status' | 'start_date' | 'due_date'>
+      Pick<
+        T.Project,
+        'name' | 'summary' | 'objectives' | 'color' | 'status' | 'start_date' | 'due_date'
+      >
     >,
   ) => request<T.ProjectDetail>(`/projects/${id}`, { method: 'PATCH', body }),
   deleteProject: (id: string) => request<void>(`/projects/${id}`, { method: 'DELETE' }),

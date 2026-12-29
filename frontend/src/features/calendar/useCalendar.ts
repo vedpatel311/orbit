@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/services/api'
+import { useActiveTasks, useProjects } from '@/features/tasks/useTasks'
 import { useUi } from '@/stores/ui'
 import type { EventInput, Occurrence } from '@/types'
 import { addDays, fromIso, shiftLocal } from '@/utils/dates'
@@ -119,4 +120,14 @@ export function layoutDay<T extends { start: number; end: number }>(items: T[]) 
   }
   close()
   return placed
+}
+
+/** Time set aside for a task takes the colour of the task's project. */
+export function useEventColor() {
+  const { data: tasks = [] } = useActiveTasks()
+  const { data: projects = [] } = useProjects()
+  return (event: { task_id: string | null }) => {
+    const task = event.task_id && tasks.find((t) => t.id === event.task_id)
+    return task ? projects.find((p) => p.id === task.project_id)?.color : undefined
+  }
 }

@@ -91,12 +91,14 @@ export type ParsedTask = Pick<Task, 'title' | 'due_date' | 'priority' | 'tags' |
 export type Completion = { id: string; due_date: string | null; completed_at: string }
 
 export type ProjectStatus = 'planned' | 'active' | 'paused' | 'completed'
+export type ProjectColor = 'violet' | 'blue' | 'teal' | 'green' | 'amber' | 'rose'
 export type Project = {
   id: string
   name: string
   summary: string
   objectives: string
   status: ProjectStatus
+  color: ProjectColor
   start_date: string | null
   due_date: string | null
   created_at: string

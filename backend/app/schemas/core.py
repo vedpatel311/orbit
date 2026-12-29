@@ -95,6 +95,7 @@ class SearchHit(BaseModel):
     title: str
     title_marked: str
     snippet: str
+    match: Literal["keyword", "meaning"] = "keyword"
 
 
 HomeSection = Literal["today", "deadlines", "projects", "recent", "favourites"]

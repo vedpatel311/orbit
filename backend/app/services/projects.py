@@ -11,6 +11,7 @@ from app.models import Milestone, Page, Project, ProjectPage, Task
 from app.services import activity, search
 
 KIND = "project"
+COLORS = ("violet", "blue", "teal", "amber", "rose", "green")
 
 
 def get(db: Session, project_id: str) -> Project:
@@ -84,6 +85,10 @@ def detail(db: Session, project_id: str) -> dict:
 
 def create(db: Session, values: dict[str, Any]) -> Project:
     top = db.scalar(select(func.max(Project.position)))
+    if not values.get("color"):
+        # The least used colour, so projects stay easy to tell apart.
+        used = dict(db.execute(select(Project.color, func.count()).group_by(Project.color)).all())
+        values = {**values, "color": min(COLORS, key=lambda c: used.get(c, 0))}
     project = Project(id=new_id(), position=(top or 0) + 1, **values)
     _check(project)
     db.add(project)

@@ -10,7 +10,11 @@ HEADERS = {"X-Orbit-Client": "test"}
 @pytest.fixture
 def config(tmp_path):
     return Config(
-        data_dir=tmp_path / "data", frontend_dist=tmp_path / "dist", max_upload_mb=1, _env_file=None
+        data_dir=tmp_path / "data",
+        frontend_dist=tmp_path / "dist",
+        max_upload_mb=1,
+        background=False,
+        _env_file=None,
     )
 
 

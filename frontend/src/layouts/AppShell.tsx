@@ -8,6 +8,7 @@ import { usePageActions } from '@/features/pages/usePages'
 import { TaskPanel } from '@/features/tasks/TaskPanel'
 import { useApplyTheme } from '@/features/settings/usePreferences'
 import { useUi } from '@/stores/ui'
+import { cx } from '@/utils'
 
 import { Sidebar } from './Sidebar'
 
@@ -39,10 +40,17 @@ export function AppShell() {
     <Tooltip.Provider delayDuration={500}>
       <div className="flex h-full">
         {sidebarOpen && <Sidebar />}
-        <main className="flex min-w-0 flex-1 flex-col">
-          <Outlet />
-        </main>
-        <TaskPanel />
+        <div
+          className={cx(
+            'my-2 mr-2 flex min-w-0 flex-1 overflow-hidden rounded-[10px] bg-bg shadow-lift',
+            !sidebarOpen && 'ml-2',
+          )}
+        >
+          <main className="flex min-w-0 flex-1 flex-col">
+            <Outlet />
+          </main>
+          <TaskPanel />
+        </div>
       </div>
       <CommandPalette />
       <Toasts />

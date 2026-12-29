@@ -113,8 +113,8 @@ function TreeRow({
       <div
         ref={setDropRef}
         className={cx(
-          'group relative flex h-7 items-center rounded-md pr-1 hover:bg-hover',
-          pageId === node.id && 'bg-active',
+          'group relative flex h-7.5 items-center rounded-md pr-1',
+          pageId === node.id ? 'bg-bg shadow-lift' : 'hover:bg-active/60',
           zone === 'inside' && 'bg-accent-soft ring-1 ring-accent',
           isDragging && 'opacity-40',
         )}

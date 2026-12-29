@@ -8,14 +8,16 @@ import {
 } from '@dnd-kit/core'
 import { useEffect, useRef, useState } from 'react'
 
-import { useOpenTask } from '@/features/tasks/useTasks'
+import { useOpenTask, useProjects } from '@/features/tasks/useTasks'
 import { byUrgency } from '@/features/tasks/TasksPage'
-import type { EventInput, Occurrence, Task } from '@/types'
+import type { EventInput, Occurrence, ProjectColor, Task } from '@/types'
 import { cx } from '@/utils'
 import { formatMinutes, formatTime, fromIso, today } from '@/utils/dates'
+import { useNow } from '@/utils/useNow'
 
+import { MiniMonth } from './MiniMonth'
 import { onDay, shiftEvent } from './MonthGrid'
-import { layoutDay } from './useCalendar'
+import { layoutDay, useEventColor } from './useCalendar'
 
 const HOUR = 48
 const SNAP = 15
@@ -23,6 +25,8 @@ type Dragged = { kind: 'event'; event: Occurrence } | { kind: 'task'; task: Task
 
 export function TimeGrid({
   days,
+  monday,
+  onPick,
   events,
   tasks,
   onMove,
@@ -32,6 +36,8 @@ export function TimeGrid({
   onBlock,
 }: {
   days: string[]
+  monday: boolean
+  onPick: (day: string) => void
   events: Occurrence[]
   tasks: Task[]
   onMove: (event: Occurrence, change: EventInput, days: number) => void
@@ -45,6 +51,8 @@ export function TimeGrid({
   const pointer = useRef({ x: 0, y: 0 })
   const [dragged, setDragged] = useState<Dragged | null>(null)
   const { open } = useOpenTask()
+  const { data: projects = [] } = useProjects()
+  const eventColor = useEventColor()
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
 
   useEffect(() => {
@@ -92,20 +100,28 @@ export function TimeGrid({
         }
       }}
     >
-      <div className="flex min-h-0 flex-1 border-t border-line">
+      <div className="flex min-h-0 flex-1">
         <div ref={scroller} className="min-w-0 flex-1 overflow-y-auto">
           <div className="sticky top-0 z-20 flex border-b border-line bg-bg pl-14">
             {days.map((day) => (
               <div key={day} className="min-w-0 flex-1 border-l border-line px-1 pb-1">
                 <button
                   type="button"
+                  aria-label={fromIso(day).toLocaleDateString(undefined, { dateStyle: 'full' })}
                   onClick={() => showDay(day)}
-                  className={cx(
-                    'my-1 rounded px-1 text-xs hover:bg-hover',
-                    day === today() ? 'font-semibold text-accent' : 'text-faint',
-                  )}
+                  className="my-1 flex items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-hover"
                 >
-                  {fromIso(day).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}
+                  <span className="text-xs text-faint">
+                    {fromIso(day).toLocaleDateString(undefined, { weekday: 'short' })}
+                  </span>
+                  <span
+                    className={cx(
+                      'flex h-6 min-w-6 items-center justify-center rounded-full text-[15px] font-semibold tabular-nums',
+                      day === today() && 'bg-accent text-on-accent',
+                    )}
+                  >
+                    {Number(day.slice(8))}
+                  </span>
                 </button>
                 {events
                   .filter((e) => e.all_day && onDay(e, day))
@@ -113,8 +129,9 @@ export function TimeGrid({
                     <button
                       key={e.id + e.occurrence}
                       type="button"
+                      data-color={eventColor(e)}
                       onClick={() => onOpen(e)}
-                      className="mb-0.5 block h-5 w-full truncate rounded bg-accent-soft px-1.5 text-left text-xs"
+                      className="tinted mb-0.5 block h-[21px] w-full truncate rounded-[5px] px-1.5 text-left text-xs font-medium"
                     >
                       {e.title}
                     </button>
@@ -126,13 +143,14 @@ export function TimeGrid({
                     <button
                       key={t.id}
                       type="button"
+                      data-color={projects.find((p) => p.id === t.project_id)?.color}
                       onClick={() => open(t.id)}
                       className={cx(
-                        'block h-5 w-full truncate rounded px-1.5 text-left text-xs hover:bg-hover',
+                        'block h-[21px] w-full truncate rounded-[5px] px-1.5 text-left text-xs hover:bg-hover',
                         t.status === 'done' ? 'text-faint line-through' : 'text-soft',
                       )}
                     >
-                      <span className="mr-1.5 inline-block size-2 rounded-full border border-current" />
+                      <span className="mr-1.5 inline-block size-2 rounded-full border-[1.5px] border-tint" />
                       {t.title}
                     </button>
                   ))}
@@ -174,22 +192,29 @@ export function TimeGrid({
             </div>
           </div>
         </div>
-        {waiting.length > 0 && (
-          <aside
-            aria-label="Tasks to schedule"
-            className="w-52 shrink-0 overflow-y-auto border-l border-line bg-side p-3 max-lg:hidden"
-          >
-            <h2 className="text-[13px] font-semibold">Tasks</h2>
-            <p className="mb-2 text-xs text-faint">Drag one into the calendar to set time aside.</p>
-            {waiting.map((task) => (
-              <WaitingTask key={task.id} task={task} onOpen={() => open(task.id)} />
-            ))}
-          </aside>
-        )}
+        <div className="w-58 shrink-0 overflow-y-auto border-l border-line p-3 max-lg:hidden">
+          <MiniMonth days={days} monday={monday} onPick={onPick} />
+          {waiting.length > 0 && (
+            <aside aria-label="Tasks to schedule">
+              <h2 className="pl-1.5 text-[13px] font-semibold">Tasks</h2>
+              <p className="mb-2 pl-1.5 text-xs text-faint">
+                Drag one into the calendar to set time aside.
+              </p>
+              {waiting.map((task) => (
+                <WaitingTask
+                  key={task.id}
+                  task={task}
+                  color={projects.find((p) => p.id === task.project_id)?.color}
+                  onOpen={() => open(task.id)}
+                />
+              ))}
+            </aside>
+          )}
+        </div>
       </div>
       <DragOverlay dropAnimation={null}>
         {dragged?.kind === 'task' && (
-          <div className="w-44 truncate rounded-md border border-accent bg-raised px-2 py-1 text-xs shadow-pop">
+          <div className="w-44 truncate rounded-md bg-raised px-2 py-1.5 text-xs shadow-pop">
             {dragged.task.title}
           </div>
         )}
@@ -223,20 +248,28 @@ function DayColumn({
       return { event, start, end: Math.max(minutes(event.ends_at!), start + 20) }
     }),
   )
-  const now = new Date()
+  const eventColor = useEventColor()
+  const now = useNow()
+  const weekend = [0, 6].includes(fromIso(day).getDay())
   return (
     <div
       data-day={day}
       onClick={(e) => e.target === e.currentTarget && onEmpty(e.clientX, e.clientY)}
-      className="relative min-w-0 flex-1 border-l border-line"
+      className={cx(
+        'relative min-w-0 flex-1 border-l border-line',
+        day === today() ? 'bg-accent/[0.045]' : weekend && 'bg-ink/[0.025]',
+      )}
     >
       {placed.map(({ item, column, columns }) => (
         <Block
           key={item.event.id + item.event.occurrence}
           id={`${item.event.id}|${item.event.occurrence}|${day}`}
           event={item.event}
+          color={eventColor(item.event)}
+          short={item.end - item.start < 40}
           onOpen={() => onOpen(item.event)}
           style={{
+            paddingBlock: item.end - item.start < 60 ? 2 : 5,
             top: (item.start / 60) * HOUR,
             height: ((item.end - item.start) / 60) * HOUR - 2,
             left: `${(column / columns) * 100}%`,
@@ -247,7 +280,7 @@ function DayColumn({
       {day === today() && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 z-10 h-px bg-danger"
+          className="pointer-events-none absolute inset-x-0 z-10 h-0.5 -translate-y-1/2 bg-accent before:absolute before:top-1/2 before:-left-1 before:size-2 before:-translate-y-1/2 before:rounded-full before:bg-accent"
           style={{ top: ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR }}
         />
       )}
@@ -258,11 +291,16 @@ function DayColumn({
 function Block({
   id,
   event,
+  color,
+  short,
   style,
   onOpen,
 }: {
   id: string
   event: Occurrence
+  color?: ProjectColor
+  /** Too little height for the time as well. */
+  short: boolean
   style: React.CSSProperties
   onOpen: () => void
 }) {
@@ -275,16 +313,17 @@ function Block({
     <button
       type="button"
       ref={setNodeRef}
+      data-color={color}
       {...listeners}
       onClick={onOpen}
       style={{ ...style, transform: transform ? `translate(${transform.x}px, ${y}px)` : undefined }}
       className={cx(
-        'absolute ml-px flex flex-col overflow-hidden rounded-[5px] border-l-[3px] border-accent bg-accent-soft px-1.5 py-0.5 text-left text-xs',
+        'tinted absolute ml-px flex flex-col overflow-hidden rounded-[6px] pr-1.5 pl-2.5 text-left text-xs leading-tight transition-shadow before:absolute before:inset-y-1 before:left-1 before:w-[3px] before:rounded-full before:bg-tint hover:shadow-lift',
         isDragging && 'z-20 shadow-pop',
       )}
     >
-      <span className="block truncate font-medium">{event.title}</span>
-      <span className="block truncate text-soft">
+      <span className="block shrink-0 truncate font-medium">{event.title}</span>
+      <span className={cx('block truncate text-soft', short && 'hidden')}>
         {formatTime(event.starts_at!)}
         {event.location && `, ${event.location}`}
       </span>
@@ -292,7 +331,15 @@ function Block({
   )
 }
 
-function WaitingTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
+function WaitingTask({
+  task,
+  color,
+  onOpen,
+}: {
+  task: Task
+  color?: ProjectColor
+  onOpen: () => void
+}) {
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: `task-${task.id}`,
     data: { kind: 'task', task } satisfies Dragged,
@@ -301,16 +348,18 @@ function WaitingTask({ task, onOpen }: { task: Task; onOpen: () => void }) {
     <button
       type="button"
       ref={setNodeRef}
+      data-color={color}
       {...listeners}
       onClick={onOpen}
       className={cx(
-        'mb-1.5 block w-full rounded-md border border-line bg-raised px-2 py-1.5 text-left text-xs hover:border-faint/60',
+        'mb-1 flex w-full items-baseline gap-2 rounded-md px-1.5 py-1.5 text-left text-[12.5px] leading-snug hover:bg-hover',
         isDragging && 'opacity-40',
       )}
     >
-      {task.title}
+      <span className="size-2 shrink-0 rounded-full border-[1.5px] border-tint" />
+      <span className="min-w-0 flex-1 break-words">{task.title}</span>
       {task.estimate_minutes && (
-        <span className="text-faint"> {formatMinutes(task.estimate_minutes)}</span>
+        <span className="text-faint">{formatMinutes(task.estimate_minutes)}</span>
       )}
     </button>
   )

@@ -79,7 +79,7 @@ export function TextArea({
 }
 
 export function Select({ className, ...props }: ComponentProps<'select'>) {
-  return <select className={cx(inputClass, 'max-w-56 pr-1', className)} {...props} />
+  return <select className={cx('quiet', className)} {...props} />
 }
 
 export function RepeatSelect({
@@ -112,15 +112,17 @@ export function Tabs<K extends string>({
   label,
   value,
   options,
+  counts,
   onChange,
 }: {
   label: string
   value: K
+  counts?: Partial<Record<K, number>>
   options: Record<K, string>
   onChange: (value: K) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-0.5">
+    <div role="group" aria-label={label} className="flex max-w-full gap-0.5 overflow-x-auto">
       {(Object.entries(options) as [K, string][]).map(([key, text]) => (
         <button
           key={key}
@@ -128,28 +130,18 @@ export function Tabs<K extends string>({
           aria-pressed={value === key}
           onClick={() => onChange(key)}
           className={cx(
-            'h-7 rounded-md px-2.5 text-[13px] transition-colors',
-            value === key ? 'bg-active font-medium' : 'text-soft hover:bg-hover',
+            'h-7 rounded-md px-2.5 text-[13px] whitespace-nowrap transition-colors',
+            value === key ? 'bg-active font-medium' : 'text-faint hover:bg-hover hover:text-ink',
           )}
         >
           {text}
+          {!!counts?.[key] && (
+            <span className="ml-1.5 text-xs font-normal text-faint tabular-nums">
+              {counts[key]}
+            </span>
+          )}
         </button>
       ))}
-    </div>
-  )
-}
-
-export function Progress({ value, label }: { value: number; label: string }) {
-  return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuenow={Math.round(value * 100)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className="h-1 w-full overflow-hidden rounded-full bg-active"
-    >
-      <div className="h-full rounded-full bg-accent" style={{ width: `${value * 100}%` }} />
     </div>
   )
 }

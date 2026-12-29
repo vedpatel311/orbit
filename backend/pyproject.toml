@@ -15,10 +15,14 @@ dependencies = [
   "python-dateutil>=2.9",
   "icalendar>=6",
   "tzlocal>=5",
+  "httpx>=0.29",
+  "numpy>=2.4",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9", "httpx>=0.29", "ruff>=0.17"]
+dev = ["pytest>=9", "ruff>=0.17"]
+# Search by meaning. Separate because it brings PyTorch, about 1 GB.
+semantic = ["sentence-transformers>=6,<7"]
 
 [build-system]
 requires = ["setuptools>=75"]
@@ -41,4 +45,5 @@ ignore = ["B008", "S101"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 addopts = "-q"

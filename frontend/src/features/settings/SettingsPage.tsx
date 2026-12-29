@@ -16,10 +16,9 @@ export function SettingsPage() {
   const health = useQuery({ queryKey: ['health'], queryFn: api.health })
   return (
     <>
-      <TopBar current="Settings" />
+      <TopBar current="Settings" heading />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-2xl px-8 py-12">
-          <h1 className="font-serif text-3xl font-semibold tracking-tight">Settings</h1>
+        <div className="mx-auto max-w-2xl px-8 py-7">
           {preferences.error && (
             <Problem error={preferences.error} retry={() => preferences.refetch()} />
           )}
@@ -48,8 +47,8 @@ export function SettingsPage() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-10">
-      <h2 className="mb-3 border-b border-line pb-2 text-[15px] font-semibold">{title}</h2>
+    <section className="mb-10">
+      <h2 className="mb-2 text-[15px] font-semibold">{title}</h2>
       {children}
     </section>
   )
@@ -144,7 +143,7 @@ function Choice<T extends string>({
           onClick={() => onChange(key)}
           className={cx(
             'h-7 rounded-[5px] px-3 text-[13px] transition-colors',
-            value === key ? 'bg-raised font-medium shadow-sm' : 'text-soft hover:text-ink',
+            value === key ? 'bg-raised font-medium shadow-lift' : 'text-soft hover:text-ink',
           )}
         >
           {text}

@@ -27,14 +27,27 @@ export function TaskCheck({ task }: { task: Task }) {
         done
           ? 'border-accent bg-accent text-on-accent'
           : task.status === 'in_progress'
-            ? 'border-accent'
-            : 'border-faint hover:border-accent',
+            ? 'border-accent text-accent'
+            : 'border-faint/70 hover:border-accent',
       )}
     >
+      {task.status === 'in_progress' && (
+        <svg
+          viewBox="0 0 10 10"
+          className="size-2.5 group-hover/check:hidden"
+          aria-hidden="true"
+          fill="currentColor"
+        >
+          <path d="M5 0a5 5 0 0 1 0 10Z" />
+        </svg>
+      )}
       <Check
         size={11}
         strokeWidth={3}
-        className={done ? '' : 'text-accent opacity-0 group-hover/check:opacity-100'}
+        className={cx(
+          !done && 'text-accent opacity-0 group-hover/check:opacity-100',
+          task.status === 'in_progress' && 'hidden group-hover/check:block',
+        )}
       />
     </button>
   )
@@ -63,16 +76,44 @@ export function PriorityMark({ level }: { level: number }) {
   )
 }
 
+const tagClass = 'rounded-full px-1.5 leading-[18px] shadow-[inset_0_0_0_1px_var(--line)]'
+
+export function ProjectName({ project }: { project: Project }) {
+  return (
+    <span data-color={project.color} className="flex min-w-0 items-center gap-1.5">
+      <span className="size-1.5 shrink-0 rounded-full bg-tint" />
+      <span className="max-w-36 truncate">{project.name}</span>
+    </span>
+  )
+}
+
+function Due({ task }: { task: Task }) {
+  if (!task.due_date) return null
+  const open = task.status !== 'done'
+  return (
+    <span
+      className={cx(
+        open && task.due_date < today() && 'font-medium text-danger',
+        open && task.due_date === today() && 'font-medium text-ink',
+      )}
+    >
+      {dueLabel(task.due_date)}
+    </span>
+  )
+}
+
 export function TaskMeta({
   task,
   project,
   className,
+  columns,
 }: {
   task: Task
   project?: Project
   className?: string
+  /** Dates and priorities line up from row to row. */
+  columns?: boolean
 }) {
-  const late = !!task.due_date && task.status !== 'done' && task.due_date < today()
   return (
     <span
       className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-faint', className)}
@@ -82,36 +123,64 @@ export function TaskMeta({
           <Ban size={12} /> Waiting
         </span>
       )}
-      {project && <span className="max-w-36 truncate">{project.name}</span>}
       {task.tags.map((tag) => (
-        <span key={tag}>#{tag}</span>
+        <span key={tag} className={tagClass}>
+          {tag}
+        </span>
       ))}
+      {project && <ProjectName project={project} />}
       {task.subtask_total > 0 && (
-        <span className="flex items-center gap-1">
+        <span className="flex items-center gap-1 tabular-nums">
           <ListChecks size={12} /> {task.subtask_done}/{task.subtask_total}
         </span>
       )}
       {task.estimate_minutes && <span>{formatMinutes(task.estimate_minutes)}</span>}
       {task.recurrence && <Repeat size={12} role="img" aria-label={repeatLabel(task.recurrence)} />}
-      {task.due_date && (
-        <span className={cx(late && 'font-medium text-danger')}>{dueLabel(task.due_date)}</span>
+      {columns ? (
+        <>
+          <span className="@lg:min-w-16 @lg:text-right">
+            <Due task={task} />
+          </span>
+          <span className="@lg:w-3.5">
+            <PriorityMark level={task.priority} />
+          </span>
+        </>
+      ) : (
+        <>
+          <Due task={task} />
+          <PriorityMark level={task.priority} />
+        </>
       )}
-      <PriorityMark level={task.priority} />
     </span>
   )
 }
 
-export function TaskRow({ task, showProject = true }: { task: Task; showProject?: boolean }) {
-  const { open } = useOpenTask()
+export function TaskRow({
+  task,
+  showProject = true,
+  flush,
+}: {
+  task: Task
+  showProject?: boolean
+  /** Reaches both edges of the screen, in a list that is the screen. */
+  flush?: boolean
+}) {
+  const { taskId, open } = useOpenTask()
   const { data: projects } = useProjects()
   const project = showProject ? projects?.find((p) => p.id === task.project_id) : undefined
   return (
-    <li className="flex min-h-9 items-center gap-3 rounded-md px-2 hover:bg-hover">
+    <li
+      className={cx(
+        '@container flex min-h-9 items-center gap-3 transition-colors',
+        flush ? 'border-b border-line/70 px-6' : '-mx-2 rounded-md px-2',
+        taskId === task.id ? 'bg-accent-soft' : 'hover:bg-hover',
+      )}
+    >
       <TaskCheck task={task} />
       <button
         type="button"
         onClick={() => open(task.id)}
-        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 py-1.5 text-left"
+        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 py-2 text-left outline-offset-[-2px]"
       >
         <span
           className={cx(
@@ -121,7 +190,7 @@ export function TaskRow({ task, showProject = true }: { task: Task; showProject?
         >
           {task.title}
         </span>
-        <TaskMeta task={task} project={project} />
+        <TaskMeta task={task} project={project} columns />
       </button>
     </li>
   )

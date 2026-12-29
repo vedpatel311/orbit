@@ -278,7 +278,7 @@ function LoadedPage({ page: loaded }: { page: Page }) {
                 else focusWhenReady.current = true
               }
             }}
-            className="field-sizing-content w-full resize-none bg-transparent font-serif text-[34px] leading-tight font-semibold tracking-tight outline-none placeholder:text-faint/50"
+            className="field-sizing-content w-full resize-none bg-transparent text-[32px] leading-tight font-bold tracking-[-0.025em] outline-none placeholder:text-faint/50"
           />
         </div>
         <div className={cx(column, 'orbit-editor pt-3 pb-10')}>

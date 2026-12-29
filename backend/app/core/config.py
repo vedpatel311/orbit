@@ -29,6 +29,11 @@ class Config(BaseSettings):
     port: int = Field(default=8765, ge=1024, le=65535)
     dev_port: int = 5173
     max_upload_mb: int = Field(default=50, ge=1, le=1024)
+    # The default model server. Docker points this at the computer it runs on.
+    ollama_url: str = "http://127.0.0.1:11434"
+    models_dir: Path | None = None
+    # Indexing and other work between requests. Tests run it by hand instead.
+    background: bool = True
     log_level: str = "INFO"
     frontend_dist: Path = REPO_ROOT / "frontend" / "dist"
 
@@ -47,6 +52,10 @@ class Config(BaseSettings):
     @property
     def logs_dir(self) -> Path:
         return self.data_dir / "logs"
+
+    @property
+    def models_path(self) -> Path:
+        return self.models_dir or self.data_dir / "models"
 
     @property
     def allowed_hosts(self) -> set[str]:

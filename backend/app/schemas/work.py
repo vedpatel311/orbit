@@ -7,6 +7,7 @@ from app.schemas.core import Backlink, In, Out
 
 TaskStatus = Literal["todo", "in_progress", "done"]
 ProjectStatus = Literal["planned", "active", "paused", "completed"]
+ProjectColor = Literal["violet", "blue", "teal", "green", "amber", "rose"]
 Title = Field(min_length=1, max_length=500)
 
 
@@ -110,6 +111,7 @@ class ProjectCreate(Titled):
     summary: str = Field(default="", max_length=5000)
     objectives: str = Field(default="", max_length=20_000)
     status: ProjectStatus = "active"
+    color: ProjectColor | None = None
     start_date: date | None = None
     due_date: date | None = None
 
@@ -119,6 +121,7 @@ class ProjectUpdate(Titled):
     summary: str = Field(default="", max_length=5000)
     objectives: str = Field(default="", max_length=20_000)
     status: ProjectStatus = "active"
+    color: ProjectColor = "violet"
     start_date: date | None = None
     due_date: date | None = None
 
@@ -129,6 +132,7 @@ class ProjectOut(Out):
     summary: str
     objectives: str
     status: ProjectStatus
+    color: ProjectColor
     start_date: date | None
     due_date: date | None
     created_at: AwareDatetime

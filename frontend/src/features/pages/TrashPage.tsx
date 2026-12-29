@@ -43,10 +43,9 @@ export function TrashPage() {
 
   return (
     <>
-      <TopBar current="Trash" />
+      <TopBar current="Trash" heading />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-8 py-12">
-          <h1 className="font-serif text-3xl font-semibold tracking-tight">Trash</h1>
+        <div className="mx-auto max-w-3xl px-8 py-7">
           <p className="mt-1.5 text-soft">
             Things stay here until you restore them or delete them for good.
           </p>

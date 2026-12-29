@@ -1,3 +1,4 @@
+from app.models.ai import ChatMessage, Chunk, Conversation, IndexTask
 from app.models.core import File, Page, PageLink, PageRevision, Setting
 from app.models.work import (
     Activity,
@@ -16,8 +17,12 @@ from app.models.work import (
 __all__ = [
     "Activity",
     "CalendarEvent",
+    "ChatMessage",
+    "Chunk",
+    "Conversation",
     "EntityTag",
     "File",
+    "IndexTask",
     "Milestone",
     "Page",
     "PageLink",

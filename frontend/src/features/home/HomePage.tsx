@@ -4,10 +4,10 @@ import { Popover } from 'radix-ui'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 
-import { Progress } from '@/components/fields'
+import { OrbitRing } from '@/components/OrbitRing'
 import { PageIcon } from '@/components/PageIcon'
 import { Button, Empty, IconButton, Problem } from '@/components/ui'
-import { useEvents } from '@/features/calendar/useCalendar'
+import { useEventColor, useEvents } from '@/features/calendar/useCalendar'
 import { usePageActions, usePages } from '@/features/pages/usePages'
 import { progressText } from '@/features/projects/ProjectsPage'
 import { usePreferences, useUpdatePreferences } from '@/features/settings/usePreferences'
@@ -17,9 +17,12 @@ import { useActiveTasks, useProjects } from '@/features/tasks/useTasks'
 import { TopBar } from '@/layouts/TopBar'
 import { api } from '@/services/api'
 import { useUi } from '@/stores/ui'
-import type { HomeSection, PageSummary } from '@/types'
+import type { HomeSection, Occurrence, PageSummary } from '@/types'
 import { pageTitle, timeAgo } from '@/utils'
-import { addDays, formatTime, today } from '@/utils/dates'
+import { addDays, dueLabel, formatTime, today } from '@/utils/dates'
+import { useNow } from '@/utils/useNow'
+
+import { DayOrbit } from './DayOrbit'
 
 function greeting(hour: number) {
   if (hour < 5) return 'Good night'
@@ -40,7 +43,10 @@ export function HomePage() {
   const { data: preferences } = usePreferences()
   const pages = usePages()
   const { create } = usePageActions()
-  const now = new Date()
+  const now = useNow()
+  const day = today()
+  const { data: events = [] } = useEvents(day, day)
+  const colorOf = useEventColor()
   const recent = (pages.data ?? [])
     .filter((p) => p.last_opened_at)
     .sort((a, b) => b.last_opened_at!.localeCompare(a.last_opened_at!))
@@ -75,40 +81,75 @@ export function HomePage() {
     ),
   }
 
+  const show = (keys: HomeSection[]) =>
+    keys
+      .filter((key) => !hidden.includes(key))
+      .map((key) => (
+        <section key={key} aria-label={SECTIONS[key]} className="mb-9 min-w-0">
+          <h2 className="mb-1.5 text-[13px] font-semibold">{SECTIONS[key]}</h2>
+          {content[key]}
+        </section>
+      ))
+
   return (
     <>
       <TopBar current="Home" actions={<Customise hidden={hidden} />} />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-4xl px-8 pt-12 pb-20">
-          <p className="text-soft">
-            {now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
-          </p>
-          <h1 className="mt-1 font-serif text-[34px] leading-tight font-semibold tracking-tight">
-            {greeting(now.getHours())}
-            {name && `, ${name}`}
-          </h1>
-          <QuickCapture />
+        <div className="mx-auto max-w-5xl px-8 pt-8 pb-16">
+          <div className="flex items-center gap-12">
+            <div className="min-w-0 flex-1">
+              <p className="text-soft">
+                {now.toLocaleDateString(undefined, {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                })}
+              </p>
+              <h1 className="mt-0.5 text-[30px] leading-tight font-semibold tracking-[-0.025em]">
+                {greeting(now.getHours())}
+                {name && `, ${name}`}
+              </h1>
+              <Summary events={events} />
+              <QuickCapture />
+            </div>
+            <div className="max-lg:hidden">
+              <DayOrbit now={now} events={events} colorOf={colorOf} />
+            </div>
+          </div>
           {pages.error ? (
             <Problem error={pages.error} retry={() => pages.refetch()} />
           ) : (
             pages.data && (
-              <div className="mt-10 grid gap-x-12 gap-y-9 sm:grid-cols-2">
-                {(Object.keys(SECTIONS) as HomeSection[])
-                  .filter((key) => !hidden.includes(key))
-                  .map((key) => (
-                    <section key={key} aria-label={SECTIONS[key]} className="min-w-0">
-                      <h2 className="border-b border-line pb-2 text-[13px] font-semibold">
-                        {SECTIONS[key]}
-                      </h2>
-                      {content[key]}
-                    </section>
-                  ))}
+              <div className="mt-10 grid gap-x-14 lg:grid-cols-[1.5fr_1fr]">
+                <div className="min-w-0">{show(['today', 'deadlines'])}</div>
+                <div className="min-w-0">{show(['projects', 'recent', 'favourites'])}</div>
               </div>
             )
           )}
         </div>
       </div>
     </>
+  )
+}
+
+/** The day in a sentence, counted from what is stored. */
+function Summary({ events }: { events: Occurrence[] }) {
+  const { data: tasks } = useActiveTasks()
+  if (!tasks) return null
+  const day = today()
+  const open = tasks.filter((t) => t.status !== 'done' && !t.parent_id && t.due_date)
+  const due = open.filter((t) => t.due_date === day).length
+  const late = open.filter((t) => t.due_date! < day).length
+  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+  const parts = [
+    events.length > 0 && `${count(events.length, 'event')} today`,
+    due > 0 && `${count(due, 'task')} due`,
+    late > 0 && `${late} overdue`,
+  ].filter(Boolean)
+  return (
+    <p className="mt-1 text-[15px] text-soft">
+      {parts.length ? `${parts.join(', ')}.` : 'Nothing is due today.'}
+    </p>
   )
 }
 
@@ -123,7 +164,7 @@ function Customise({ hidden }: { hidden: HomeSection[] }) {
         <Popover.Content
           align="end"
           sideOffset={4}
-          className="animate-pop z-50 w-52 rounded-lg border border-line bg-raised p-2 shadow-pop"
+          className="animate-pop z-50 w-52 rounded-lg bg-raised p-1.5 shadow-pop"
         >
           {(Object.entries(SECTIONS) as [HomeSection, string][]).map(([key, label]) => (
             <label
@@ -152,6 +193,7 @@ function Customise({ hidden }: { hidden: HomeSection[] }) {
 }
 
 function Today() {
+  const colorOf = useEventColor()
   const { data: tasks } = useActiveTasks()
   const day = today()
   const { data: events = [] } = useEvents(day, day)
@@ -162,24 +204,27 @@ function Today() {
   if (!due.length && !events.length) return <Empty title="Nothing planned for today" />
   return (
     <>
-      <ul className="mt-1.5">
+      <ul>
         {events.map((e) => (
-          <li key={e.id + e.occurrence}>
+          <li key={e.id + e.occurrence} data-color={colorOf(e)}>
             <Link
               to={`/calendar?view=day&date=${day}`}
-              className="flex h-8 items-center gap-3 rounded-md text-[13px] hover:bg-hover"
+              className="-mx-2 flex h-9 items-center gap-3 rounded-md px-2 text-[13.5px] hover:bg-hover"
             >
-              <span className="w-16 text-xs text-faint">
-                {e.all_day ? 'All day' : formatTime(e.starts_at!)}
+              <span className="flex w-[17px] justify-center">
+                <span className="h-4 w-[3px] rounded-full bg-tint" />
               </span>
-              <span className="truncate">{e.title}</span>
+              <span className="min-w-0 flex-1 truncate">{e.title}</span>
+              <span className="text-xs text-faint tabular-nums">
+                {e.all_day ? 'All day' : `${formatTime(e.starts_at!)} to ${formatTime(e.ends_at!)}`}
+              </span>
             </Link>
           </li>
         ))}
       </ul>
-      <ul className="-mx-2">
+      <ul>
         {due.slice(0, 8).map((t) => (
-          <TaskRow key={t.id} task={t} showProject={false} />
+          <TaskRow key={t.id} task={t} />
         ))}
       </ul>
       {due.length > 8 && (
@@ -202,7 +247,7 @@ function Deadlines() {
     .slice(0, 8)
   if (!soon.length) return <Empty title="No deadlines in the next two weeks" />
   return (
-    <ul className="-mx-2 mt-1">
+    <ul>
       {soon.map((t) => (
         <TaskRow key={t.id} task={t} />
       ))}
@@ -225,19 +270,19 @@ function ActiveProjects() {
     )
   }
   return (
-    <ul className="-mx-2 mt-1">
+    <ul>
       {active.map((p) => (
         <li key={p.id}>
-          <Link to={`/projects/${p.id}`} className="block rounded-md px-2 py-2 hover:bg-hover">
-            <span className="flex text-[13px]">
-              <span className="flex-1 truncate">{p.name}</span>
-              <span className="text-xs text-faint">{progressText(p)}</span>
+          <Link
+            to={`/projects/${p.id}`}
+            className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2 hover:bg-hover"
+          >
+            <OrbitRing value={p.progress} color={p.color} size={30} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13.5px] font-medium">{p.name}</span>
+              <span className="block truncate text-xs text-faint">{progressText(p)}</span>
             </span>
-            {p.progress !== null && (
-              <span className="mt-1.5 block">
-                <Progress value={p.progress} label={`Progress of ${p.name}`} />
-              </span>
-            )}
+            {p.due_date && <span className="text-xs text-faint">{dueLabel(p.due_date)}</span>}
           </Link>
         </li>
       ))}
@@ -282,7 +327,7 @@ function QuickCapture() {
         e.preventDefault()
         submit()
       }}
-      className="mt-7 flex items-end rounded-lg border border-line bg-raised focus-within:border-accent"
+      className="mt-5 flex items-end rounded-lg bg-raised shadow-lift transition-shadow focus-within:shadow-pop"
     >
       <textarea
         aria-label="Quick capture"
@@ -324,7 +369,7 @@ function ImportButton() {
     }
   }
   return (
-    <label className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-raised px-3 text-[13px] font-medium text-ink focus-within:outline-2 hover:bg-hover">
+    <label className="inline-flex h-7.5 items-center gap-1.5 rounded-md bg-raised px-2.5 text-[13px] font-medium text-ink shadow-lift focus-within:outline-2 hover:bg-hover">
       <FileUp size={14} /> Import Markdown
       <input
         type="file"
