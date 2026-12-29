@@ -208,7 +208,8 @@ function LivingForm({
         <label className="block">
           <span className="mb-1 block font-medium">Agent</span>
           <Select
-            className={cx(inputClass, 'ml-0 w-full')}
+            boxed
+            className="w-full"
             value={form.agent_id}
             onChange={(e) => set({ agent_id: e.target.value })}
           >
@@ -234,7 +235,7 @@ function LivingForm({
         <div className="flex items-center gap-2">
           <Select
             aria-label="How often"
-            className={cx(inputClass, 'ml-0')}
+            boxed
             value={form.repeat ?? ''}
             onChange={(e) => set({ repeat: e.target.value || null })}
           >

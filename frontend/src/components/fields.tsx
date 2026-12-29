@@ -78,8 +78,15 @@ export function TextArea({
   )
 }
 
-export function Select({ className, ...props }: ComponentProps<'select'>) {
-  return <select className={cx('quiet', className)} {...props} />
+export function Select({
+  className,
+  boxed,
+  ...props
+}: ComponentProps<'select'> & {
+  /** Looks like the text fields next to it, for forms. */
+  boxed?: boolean
+}) {
+  return <select className={cx(boxed ? inputClass : 'quiet', className)} {...props} />
 }
 
 export function RepeatSelect({
