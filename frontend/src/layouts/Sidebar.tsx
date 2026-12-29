@@ -3,6 +3,7 @@ import {
   CircleCheck,
   Folders,
   House,
+  MessageCircleQuestionMark,
   PanelLeft,
   Plus,
   Search,
@@ -28,7 +29,8 @@ import { QuickCreate } from './QuickCreate'
 
 const row =
   'flex h-7.5 w-full items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors hover:bg-active/60'
-const here = 'bg-bg font-medium text-ink shadow-lift hover:bg-bg'
+const here =
+  'bg-bg font-medium text-ink shadow-lift hover:bg-bg dark:bg-active dark:hover:bg-active'
 
 export function Sidebar() {
   const { toggleSidebar, setPalette } = useUi()
@@ -66,6 +68,7 @@ export function Sidebar() {
           <kbd className="font-sans text-xs">⌘K</kbd>
         </button>
         <NavRow to="/" icon={House} label="Home" />
+        <NavRow to="/ask" icon={MessageCircleQuestionMark} label="Ask" within />
         <NavRow to="/tasks" icon={CircleCheck} label="Tasks" count={due} countLabel="due" />
         <NavRow to="/projects" icon={Folders} label="Projects" />
         <NavRow to="/calendar" icon={CalendarDays} label="Calendar" />
@@ -158,15 +161,22 @@ function NavRow({
   label,
   count = 0,
   countLabel,
+  within,
 }: {
   to: string
   icon: LucideIcon
   label: string
   count?: number
   countLabel?: string
+  /** Stay marked on the addresses below this one. */
+  within?: boolean
 }) {
   return (
-    <NavLink to={to} end className={({ isActive }) => cx(row, isActive ? here : 'text-soft')}>
+    <NavLink
+      to={to}
+      end={!within}
+      className={({ isActive }) => cx(row, isActive ? here : 'text-soft')}
+    >
       <Icon size={16} strokeWidth={1.8} />
       <span className="flex-1">{label}</span>
       {count > 0 && (

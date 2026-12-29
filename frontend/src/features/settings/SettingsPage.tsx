@@ -1,14 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 
 import { Button, Empty, Problem } from '@/components/ui'
 import { TopBar } from '@/layouts/TopBar'
 import { api } from '@/services/api'
 import { useUi } from '@/stores/ui'
 import type { Preferences } from '@/types'
-import { cx, formatBytes } from '@/utils'
+import { formatBytes } from '@/utils'
 
+import { AiSection } from './AiSection'
+import { Choice, Row, Section } from './parts'
 import { usePreferences, useUpdatePreferences } from './usePreferences'
 
 export function SettingsPage() {
@@ -23,11 +25,12 @@ export function SettingsPage() {
             <Problem error={preferences.error} retry={() => preferences.refetch()} />
           )}
           {preferences.data && <General preferences={preferences.data} />}
+          <AiSection />
           <Backups />
           <Section title="Privacy">
             <p className="text-[13px] leading-relaxed text-soft">
-              Orbit runs entirely on this Mac. It only accepts connections from this computer, sends
-              no usage data, and makes no requests to the internet.
+              Orbit runs entirely on this computer, accepts connections only from it, and sends no
+              usage data. It uses the internet only when you ask it to download a model.
             </p>
             {health.data && (
               <p className="mt-2 text-[13px] text-soft">
@@ -42,15 +45,6 @@ export function SettingsPage() {
         </div>
       </div>
     </>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mb-10">
-      <h2 className="mb-2 text-[15px] font-semibold">{title}</h2>
-      {children}
-    </section>
   )
 }
 
@@ -97,59 +91,6 @@ function General({ preferences }: { preferences: Preferences }) {
         />
       </Row>
     </Section>
-  )
-}
-
-function Row({
-  label,
-  hint,
-  htmlFor,
-  children,
-}: {
-  label: string
-  hint?: string
-  htmlFor?: string
-  children: ReactNode
-}) {
-  return (
-    <div className="flex min-h-12 items-center justify-between gap-6 py-1.5">
-      <label htmlFor={htmlFor} className="text-[13px] font-medium">
-        {label}
-        {hint && <span className="block font-normal text-faint">{hint}</span>}
-      </label>
-      {children}
-    </div>
-  )
-}
-
-function Choice<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: T
-  options: Record<T, string>
-  onChange: (value: T) => void
-}) {
-  return (
-    <div role="group" aria-label={label} className="flex rounded-md bg-hover p-0.5">
-      {(Object.entries(options) as [T, string][]).map(([key, text]) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={value === key}
-          onClick={() => onChange(key)}
-          className={cx(
-            'h-7 rounded-[5px] px-3 text-[13px] transition-colors',
-            value === key ? 'bg-raised font-medium shadow-lift' : 'text-soft hover:text-ink',
-          )}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
   )
 }
 

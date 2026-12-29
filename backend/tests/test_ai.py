@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import httpx
 import pytest
@@ -15,7 +16,7 @@ from app.ai.provider import (
 )
 from app.ai.settings import AiSettings
 from app.models import Chunk
-from app.services import semantic
+from app.services import assistant, semantic
 
 
 @pytest.fixture
@@ -219,11 +220,36 @@ def test_with_no_sources_the_model_is_not_asked_to_guess(client, ai):
     assert provider.prompts == []
 
 
+def test_broad_questions_read_recent_pages(client, ai, make_page):
+    make_page("Garden", "Tomatoes need a trellis")
+    provider = use(ai, FakeProvider("You wrote about tomatoes [1]."))
+    question = "What have I written about lately?"
+    got = events(client.post("/api/v1/ai/ask", json={"question": question}))
+    assert [s["title"] for s in got[0]["sources"]] == ["Garden"]
+    assert "Tomatoes need a trellis" in provider.prompts[0][-1]["content"]
+
+
 def test_deadlines_reach_the_assistant(client, ai):
     client.post("/api/v1/tasks", json={"title": "File taxes", "due_date": "2020-01-05"})
     provider = use(ai, FakeProvider("File taxes [1]."))
     events(client.post("/api/v1/ai/ask", json={"question": "What is overdue?"}))
-    assert "File taxes, due Sunday 05 January 2020 (overdue)" in provider.prompts[0][-1]["content"]
+    assert "Overdue:\n- File taxes, Sunday 05 January" in provider.prompts[0][-1]["content"]
+
+
+@pytest.mark.parametrize(
+    ("today", "week_start", "expected"),
+    [
+        # Thursday 3 December 2026.
+        ("2026-12-03", "monday", {"today": "03", "later this week": "06", "next week": "07"}),
+        # Sunday ends one week and starts the other.
+        ("2026-12-06", "monday", {"today": "06", "next week": "13", "after next week": "14"}),
+        ("2026-12-06", "sunday", {"today": "06", "later this week": "12", "next week": "13"}),
+    ],
+)
+def test_tasks_are_sorted_into_weeks_for_the_model(today, week_start, expected):
+    for name, day in expected.items():
+        group = assistant.due_group(date(2026, 12, int(day)), date.fromisoformat(today), week_start)
+        assert name in group
 
 
 def test_when_ai_is_off_nothing_is_stored_and_the_rest_works(client, ai, make_page):

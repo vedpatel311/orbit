@@ -1,0 +1,20 @@
+import { useNavigate } from 'react-router'
+
+import { useOpenTask } from '@/features/tasks/useTasks'
+import { api } from '@/services/api'
+import { toIso } from '@/utils/dates'
+
+/** Goes to anything search or the assistant can point at. */
+export function useOpenEntity() {
+  const navigate = useNavigate()
+  const { open: openTask } = useOpenTask()
+  return async (kind: string, id: string) => {
+    if (kind === 'page') return navigate(`/pages/${id}`)
+    if (kind === 'project') return navigate(`/projects/${id}`)
+    if (kind === 'task') return openTask(id)
+    if (kind === 'agenda') return navigate('/tasks')
+    const event = await api.event(id).catch(() => null)
+    const date = event && (event.start_date ?? toIso(new Date(event.starts_at!)))
+    navigate(date ? `/calendar?view=week&date=${date}` : '/calendar')
+  }
+}

@@ -5,7 +5,9 @@ import logging
 from collections.abc import Iterable, Iterator
 from itertools import chain
 
+from anyio import CancelScope
 from fastapi import APIRouter
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
 
@@ -27,6 +29,22 @@ log = logging.getLogger("orbit")
 router = APIRouter(prefix="/ai", tags=["ai"])
 
 
+class EventStream(StreamingResponse):
+    """Closes its events however the response ends, so that an answer the reader walked away from
+    stops the model and is stored."""
+
+    def __init__(self, events: Iterator[dict], *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.events = events
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            with CancelScope(shield=True):
+                await run_in_threadpool(self.events.close)
+
+
 def stream(events: Iterator[dict]) -> StreamingResponse:
     """Server-sent events. A failure before the first event is an ordinary error response."""
     first = next(events, None)
@@ -41,12 +59,10 @@ def stream(events: Iterator[dict]) -> StreamingResponse:
             log.exception("A streamed answer failed")
             message = "Something went wrong in Orbit."
             yield f"data: {json.dumps({'type': 'error', 'message': message})}\n\n"
-        finally:
-            events.close()
 
     items = chain([first], events) if first is not None else events
-    return StreamingResponse(
-        lines(items), media_type="text/event-stream", headers={"Cache-Control": "no-store"}
+    return EventStream(
+        events, lines(items), media_type="text/event-stream", headers={"Cache-Control": "no-store"}
     )
 
 

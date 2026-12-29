@@ -7,6 +7,11 @@ services:
       - "127.0.0.1:8765:8765"
     volumes:
       - orbit-data:/data
+    environment:
+      # Ollama runs on your computer, not in the container.
+      ORBIT_OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
 volumes:

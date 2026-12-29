@@ -6,6 +6,7 @@ import { createBrowserRouter, Link } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { registerSW } from 'virtual:pwa-register'
 
+import { AssistantPage } from '@/features/assistant/AssistantPage'
 import { CalendarPage } from '@/features/calendar/CalendarPage'
 import { HomePage } from '@/features/home/HomePage'
 import { PageView } from '@/features/pages/PageView'
@@ -32,6 +33,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/pages/:pageId', element: <PageView /> },
+      { path: '/ask/:conversationId?', element: <AssistantPage /> },
       { path: '/tasks', element: <TasksPage /> },
       { path: '/projects', element: <ProjectsPage /> },
       { path: '/projects/:projectId', element: <ProjectPage /> },

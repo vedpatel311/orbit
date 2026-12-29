@@ -34,6 +34,7 @@ export type SearchHit = {
   title: string
   title_marked: string
   snippet: string
+  match: 'keyword' | 'meaning'
 }
 
 export type StoredFile = { id: string; name: string; mime: string; size: number }
@@ -152,3 +153,40 @@ export type TrashItem = {
   deleted_at: string
 }
 export type HomeSection = 'today' | 'deadlines' | 'projects' | 'recent' | 'favourites'
+
+export type AiSettings = {
+  enabled: boolean
+  provider: 'ollama' | 'openai'
+  base_url: string
+  model: string
+  context_tokens: number
+  max_tokens: number
+  temperature: number
+  timeout_seconds: number
+  semantic_search: boolean
+}
+export type AiStatus = {
+  settings: AiSettings
+  ready: boolean
+  problem: string | null
+  models: { name: string; size: number | null }[]
+  search_model: 'not_installed' | 'missing' | 'downloading' | 'ready' | 'failed'
+  passages: number
+  waiting: number
+}
+export type Source = { number: number; kind: string; entity_id: string; title: string }
+export type Conversation = { id: string; title: string; updated_at: string }
+export type ChatMessage = {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  sources: Source[]
+  status: 'done' | 'stopped' | 'failed'
+  model: string | null
+  created_at: string
+}
+export type AskEvent =
+  | { type: 'start'; conversation_id: string; sources: Source[] }
+  | { type: 'text'; text: string }
+  | { type: 'error'; message: string }
+  | { type: 'end'; message_id: string }

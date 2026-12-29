@@ -7,6 +7,7 @@ import {
   Folders,
   FilePlus2,
   House,
+  MessageCircleQuestionMark,
   Moon,
   PanelLeft,
   Settings,
@@ -22,12 +23,12 @@ import { PageIcon } from '@/components/PageIcon'
 import { Marked } from '@/components/ui'
 import { usePageActions, usePages } from '@/features/pages/usePages'
 import { useDark, useUpdatePreferences } from '@/features/settings/usePreferences'
+import { useOpenEntity } from '@/features/palette/useOpenEntity'
 import { useOpenTask, useTaskActions } from '@/features/tasks/useTasks'
 import { api } from '@/services/api'
 import { useUi } from '@/stores/ui'
 import type { SearchHit } from '@/types'
 import { pageTitle, timeAgo } from '@/utils'
-import { toIso } from '@/utils/dates'
 
 type Action = { label: string; words?: string; icon: LucideIcon; keys?: string; run: () => void }
 
@@ -66,6 +67,7 @@ function Palette({ close }: { close: () => void }) {
   const { data: pages = [] } = usePages()
   const { create } = usePageActions()
   const tasks = useTaskActions()
+  const openHit = useOpenEntity()
   const { open: openTask } = useOpenTask()
   const toast = useUi((s) => s.toast)
   const preferences = useUpdatePreferences()
@@ -88,6 +90,12 @@ function Palette({ close }: { close: () => void }) {
       run: () => create.mutate(null),
     },
     { label: 'Go to Home', icon: House, run: () => navigate('/') },
+    {
+      label: 'Ask Orbit',
+      words: 'assistant ai question',
+      icon: MessageCircleQuestionMark,
+      run: () => navigate('/ask'),
+    },
     { label: 'Go to Tasks', words: 'todo', icon: CircleCheck, run: () => navigate('/tasks') },
     { label: 'Go to Projects', icon: Folders, run: () => navigate('/projects') },
     {
@@ -135,15 +143,6 @@ function Palette({ close }: { close: () => void }) {
       toast((error as Error).message, { tone: 'error' })
     }
   }
-  const openHit = async (hit: SearchHit) => {
-    if (hit.kind === 'page') return navigate(`/pages/${hit.entity_id}`)
-    if (hit.kind === 'project') return navigate(`/projects/${hit.entity_id}`)
-    if (hit.kind === 'task') return openTask(hit.entity_id)
-    const event = await api.event(hit.entity_id).catch(() => null)
-    const date = event && (event.start_date ?? toIso(new Date(event.starts_at!)))
-    navigate(date ? `/calendar?view=week&date=${date}` : '/calendar')
-  }
-
   const pick = (run: () => void) => () => {
     close()
     run()
@@ -180,7 +179,7 @@ function Palette({ close }: { close: () => void }) {
               <Command.Item
                 key={hit.entity_id}
                 value={hit.entity_id}
-                onSelect={pick(() => void openHit(hit))}
+                onSelect={pick(() => void openHit(hit.kind, hit.entity_id))}
                 className={item}
               >
                 <HitIcon hit={hit} icon={pages.find((p) => p.id === hit.entity_id)?.icon ?? null} />
@@ -194,6 +193,9 @@ function Palette({ close }: { close: () => void }) {
                     </span>
                   )}
                 </span>
+                {hit.match === 'meaning' && (
+                  <span className="shrink-0 text-xs text-faint">Similar meaning</span>
+                )}
               </Command.Item>
             ))}
           </Command.Group>
@@ -215,10 +217,18 @@ function Palette({ close }: { close: () => void }) {
           </Command.Group>
         )}
         {text && (
-          <Command.Group heading="Create" className={group}>
+          <Command.Group heading="Do" className={group}>
             <Command.Item value="add-task" onSelect={pick(() => void addTask())} className={item}>
               <CirclePlus size={15} strokeWidth={1.8} className="text-faint" />
               <span className="truncate">Add task “{text}”</span>
+            </Command.Item>
+            <Command.Item
+              value="ask"
+              onSelect={pick(() => navigate('/ask', { state: { question: text } }))}
+              className={item}
+            >
+              <MessageCircleQuestionMark size={15} strokeWidth={1.8} className="text-faint" />
+              <span className="truncate">Ask “{text}”</span>
             </Command.Item>
           </Command.Group>
         )}

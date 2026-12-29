@@ -3,8 +3,8 @@
 *Everything revolves around you.*
 
 Orbit is a private workspace that runs entirely on your own computer: nested pages with a block
-editor, tasks, projects, a calendar, search, version history and backups. Local AI, agents and
-automations are being added.
+editor, tasks, projects, a calendar, search, version history, backups, and an assistant that answers
+from your own notes with a model on your computer. Agents and automations are being added.
 
 ## Try it
 
@@ -42,6 +42,24 @@ to remove Orbit, delete that folder and the data folder described below.
 **In the Dock:** open Orbit in Chrome and choose *Install Orbit* at the right of the address bar,
 or in Safari choose *File > Add to Dock*. The app needs Orbit's local server, so run `start.sh`
 first.
+
+## AI, if you want it
+
+Everything above works without AI. The assistant needs [Ollama](https://ollama.com):
+
+1. Install Ollama and open it.
+2. In Orbit, open *Settings > AI* and download the suggested model, about 4 GB. 16 GB of memory is
+   comfortable.
+
+*Ask* then answers from your pages, tasks, projects and calendar, with a link to each source. Small
+models make mistakes, so check the sources. LM Studio, llama.cpp and other servers on this computer
+that speak OpenAI's format work too.
+
+Search can also find notes that say the same thing in other words. Run `./scripts/setup.sh --ai`
+(about 1 GB, not available in Docker), restart Orbit, and download the 90 MB search model in the
+same settings.
+
+Orbit only talks to model servers on this computer, so your notes never leave it.
 
 ## Your data
 

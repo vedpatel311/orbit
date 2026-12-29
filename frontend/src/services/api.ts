@@ -14,7 +14,7 @@ export class ApiError extends Error {
 
 type Options = { method?: string; body?: unknown; keepalive?: boolean; signal?: AbortSignal }
 
-export async function request<T>(path: string, options: Options = {}): Promise<T> {
+async function send(path: string, options: Options = {}): Promise<Response> {
   const { body, method = 'GET', ...rest } = options
   const isForm = body instanceof FormData
   let response: Response
@@ -40,7 +40,28 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
       payload?.error?.details,
     )
   }
-  return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
+  return response
+}
+
+export async function request<T>(path: string, options: Options = {}): Promise<T> {
+  const response = await send(path, options)
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
+}
+
+/** Reads server-sent events as they arrive. */
+export async function* events<T>(path: string, options: Options): AsyncGenerator<T> {
+  const response = await send(path, options)
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return
+    buffer += value
+    const parts = buffer.split('\n\n')
+    buffer = parts.pop()!
+    for (const part of parts) yield JSON.parse(part.replace(/^data: /, '')) as T
+  }
 }
 
 function query(params: Record<string, string | number | undefined>) {
@@ -175,6 +196,25 @@ export const api = {
   deleteItemForever: (item: Pick<T.TrashItem, 'kind' | 'id'>) =>
     request<void>(`/trash/${item.kind}/${item.id}`, { method: 'DELETE' }),
   health: () => request<T.Health>('/health'),
+
+  aiStatus: () => request<T.AiStatus>('/ai/status'),
+  updateAi: (body: Partial<T.AiSettings>) =>
+    request<T.AiSettings>('/ai/settings', { method: 'PATCH', body }),
+  downloadSearchModel: () => request<void>('/ai/search-model', { method: 'POST' }),
+  pullModel: (name: string) =>
+    events<{
+      status?: string
+      total?: number
+      completed?: number
+      type?: string
+      message?: string
+    }>('/ai/models', { method: 'POST', body: { name } }),
+  conversations: () => request<T.Conversation[]>('/ai/conversations'),
+  conversation: (id: string) => request<T.ChatMessage[]>(`/ai/conversations/${id}`),
+  deleteConversation: (id: string) =>
+    request<void>(`/ai/conversations/${id}`, { method: 'DELETE' }),
+  ask: (question: string, conversation_id: string | null, signal: AbortSignal) =>
+    events<T.AskEvent>('/ai/ask', { method: 'POST', body: { question, conversation_id }, signal }),
 }
 
 export const fileUrl = (id: string) => `/api/v1/files/${id}/content`

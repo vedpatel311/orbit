@@ -3,7 +3,7 @@
 import logging
 import re
 from collections.abc import Iterator
-from datetime import timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,8 +11,8 @@ from sqlalchemy.orm import Session
 from app.ai.runtime import AiRuntime
 from app.core.db import new_id, utcnow
 from app.core.errors import NotFound, OrbitError
-from app.models import ChatMessage, Conversation, Project, Task
-from app.services import search, semantic
+from app.models import ChatMessage, Conversation, Page, Project, Task
+from app.services import preferences, search, semantic
 
 log = logging.getLogger("orbit")
 
@@ -21,6 +21,12 @@ HISTORY = 6
 NOTHING_FOUND = "I couldn't find anything about that in your workspace."
 PLANNING = re.compile(
     r"\b(due|today|tomorrow|week|month|deadlines?|overdue|tasks?|to-?dos?|agenda|priorit\w+)\b",
+    re.I,
+)
+
+BROAD = re.compile(
+    r"\b(lately|recent\w*|everything|overview|summar\w+|(written|working) (about|on)"
+    r"|my (notes|pages|workspace))\b",
     re.I,
 )
 
@@ -69,6 +75,9 @@ def find_sources(db: Session, question: str, index, budget: int) -> list[dict]:
     sources: list[dict] = []
     if PLANNING.search(question):
         sources += _agenda(db)
+    if BROAD.search(question):
+        sources += _recent_pages(db)
+    seen = {(s["kind"], s["entity_id"]) for s in sources}
     close = {}
     if index:
         for m in index.nearest(db, question, 24, search.LEAST_SIMILAR):
@@ -76,6 +85,8 @@ def find_sources(db: Session, question: str, index, budget: int) -> list[dict]:
     words = set(search.content_words(question))
     for hit in search.search(db, question, limit=ITEMS, index=index):
         key = (hit["kind"], hit["entity_id"])
+        if key in seen:
+            continue
         passages = close.get(key, [])[:2] or _best_passages(db, key, words)
         text = "\n…\n".join(passages)
         sources.append(
@@ -97,6 +108,23 @@ def _best_passages(db: Session, key: tuple[str, str], words: set[str]) -> list[s
     return ranked[:2]
 
 
+def _recent_pages(db: Session) -> list[dict]:
+    """For questions about no topic in particular, which a search can't answer."""
+    pages = db.scalars(
+        select(Page).where(Page.deleted_at.is_(None)).order_by(Page.updated_at.desc()).limit(ITEMS)
+    )
+    return [
+        {
+            "kind": "page",
+            "entity_id": p.id,
+            "title": p.title or "Untitled",
+            "text": f"Last edited {p.updated_at.astimezone():%A %d %B %Y}.\n"
+            + search.body(db, "page", p.id)[:700],
+        }
+        for p in pages
+    ]
+
+
 def _agenda(db: Session) -> list[dict]:
     today = utcnow().astimezone().date()
     tasks = db.scalars(
@@ -113,14 +141,29 @@ def _agenda(db: Session) -> list[dict]:
     if not tasks:
         return []
     names = dict(db.execute(select(Project.id, Project.name)).all())
-    lines = [
-        f"- {t.title}, due {t.due_date:%A %d %B %Y}"
-        + (" (overdue)" if t.due_date < today else "")
-        + (f", project {names[t.project_id]}" if t.project_id in names else "")
-        for t in tasks
-    ]
-    text = "Open tasks that are overdue or due in the next month:\n" + "\n".join(lines)
+    week_start = preferences.load(db).week_start
+    groups: dict[str, list[str]] = {}
+    for t in tasks:
+        group = due_group(t.due_date, today, week_start)
+        project = f" (project: {names[t.project_id]})" if t.project_id in names else ""
+        groups.setdefault(group, []).append(f"- {t.title}, {t.due_date:%A %d %B}{project}")
+    text = "\n\n".join(f"{name}:\n" + "\n".join(lines) for name, lines in groups.items())
     return [{"kind": "agenda", "entity_id": "tasks", "title": "Your open tasks", "text": text}]
+
+
+def due_group(due: date, today: date, week_start: str) -> str:
+    """Small models are poor at dates, so the sorting into weeks is done for them."""
+    since = (today.weekday() + (week_start == "sunday")) % 7
+    last = today + timedelta(days=6 - since)
+    if due < today:
+        return "Overdue"
+    if due == today:
+        return "Due today (this week)"
+    if due <= last:
+        return "Due later this week"
+    if due <= last + timedelta(days=7):
+        return "Due next week"
+    return "Due after next week"
 
 
 def ask(ai: AiRuntime, question: str, conversation_id: str | None) -> Iterator[dict]:

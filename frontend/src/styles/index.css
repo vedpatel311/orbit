@@ -17,6 +17,8 @@
   --accent: #7c3aed;
   --accent-soft: #f2edfe;
   --on-accent: #ffffff;
+  --primary: var(--ink);
+  --on-primary: var(--bg);
   --danger: #c02637;
   --warn: #92580a;
   --violet: #7c3aed;
@@ -31,29 +33,32 @@
 
 .dark {
   color-scheme: dark;
-  --frame: #09090f;
-  --bg: #11111b;
-  --side: #161622;
-  --raised: #1a1a27;
-  --hover: #1c1c2a;
-  --active: #29293b;
-  --line: #232333;
-  --ink: #f1f3f8;
-  --soft: #b6b8ca;
-  --faint: #8d90a8;
-  --accent: #a78bfa;
-  --accent-soft: #231d3b;
-  --on-accent: #11111b;
-  --danger: #ff8593;
+  /* Black, chosen by the user for its contrast. Whatever is nearer is a step lighter. */
+  --frame: #000000;
+  --bg: #0b0b0c;
+  --side: #151517;
+  --raised: #1b1b1e;
+  --hover: #1c1c1f;
+  --active: #2f2f34;
+  --line: #2e2e33;
+  --ink: #ffffff;
+  --soft: #d6d6db;
+  --faint: #a5a5ad;
+  --accent: #b9a4ff;
+  --accent-soft: #2a2342;
+  --on-accent: #0b0b0c;
+  --primary: #ffffff;
+  --on-primary: #0b0b0c;
+  --danger: #ff8f9c;
   --warn: #f0b95c;
   --violet: #a78bfa;
-  --blue: #7ba6ff;
-  --teal: #4cc9bd;
-  --green: #74cc86;
-  --amber: #eeb04f;
-  --rose: #fb87a5;
-  --lift: 0 0 0 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow: 0 0 0 1px rgb(255 255 255 / 0.07), 0 18px 44px -10px rgb(0 0 0 / 0.75);
+  --blue: #74a4ff;
+  --teal: #45c7ba;
+  --green: #6fca82;
+  --amber: #efae48;
+  --rose: #fb7f9f;
+  --lift: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 1px 3px rgb(0 0 0 / 0.35);
+  --shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 20px 48px -10px rgb(0 0 0 / 0.7);
 }
 
 /* A project's colour. Whatever shows something of the project uses var(--c). */
@@ -95,6 +100,8 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
   --color-danger: var(--danger);
   --color-warn: var(--warn);
   --color-midnight: #11111b;
@@ -190,6 +197,46 @@ select.quiet {
 .tinted {
   background: color-mix(in srgb, var(--c) 15%, var(--bg));
 }
+.dark .tinted {
+  background: color-mix(in srgb, var(--c) 26%, var(--bg));
+}
+
+/* The assistant's Markdown. */
+.answer {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.answer > div > * + *,
+.answer > * + * {
+  margin-top: 0.7em;
+}
+.answer :is(ul, ol) {
+  padding-left: 1.3em;
+}
+.answer ul {
+  list-style: disc;
+}
+.answer ol {
+  list-style: decimal;
+}
+.answer li + li {
+  margin-top: 0.25em;
+}
+.answer :is(h1, h2, h3, h4) {
+  font-weight: 600;
+}
+.answer code {
+  border-radius: 4px;
+  background: var(--hover);
+  padding: 1px 4px;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+.answer :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 4px 9px;
+  text-align: left;
+}
 
 /* --- Editor: BlockNote themed with Orbit's tokens --- */
 /* !important: BlockNote sets these on the same elements, and its menus render outside it. */
@@ -273,4 +320,9 @@ select.quiet {
 }
 .orbit-callout[data-tone='tip'] {
   background: var(--accent-soft);
+}
+
+.dark .bn-editor [data-content-type='codeBlock'] {
+  background: var(--frame);
+  box-shadow: inset 0 0 0 1px var(--line);
 }

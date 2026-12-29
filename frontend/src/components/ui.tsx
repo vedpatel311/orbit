@@ -12,7 +12,7 @@ export function Button({ variant = 'quiet', className, ...props }: ButtonProps) 
       type="button"
       className={cx(
         'inline-flex h-7.5 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium whitespace-nowrap transition-[background-color,opacity,transform] active:scale-[0.98] disabled:opacity-50',
-        variant === 'primary' && 'bg-ink text-bg hover:opacity-85',
+        variant === 'primary' && 'bg-primary text-on-primary hover:opacity-85',
         variant === 'quiet' && 'bg-raised shadow-lift hover:bg-hover',
         variant === 'danger' && 'text-danger shadow-lift hover:bg-hover',
         className,

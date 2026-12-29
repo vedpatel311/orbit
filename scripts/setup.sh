@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 # Installs Orbit's dependencies inside this folder and builds the interface.
 # Safe to run again after an update. It never touches your data.
+# With --ai it also installs search by meaning, which needs about 1 GB.
 . "$(dirname "$0")/common.sh"
+
+EXTRAS=dev
+case "${1:-}" in
+  "") ;;
+  --ai) EXTRAS=dev,semantic ;;
+  *) echo "Usage: setup.sh [--ai]" >&2; exit 2 ;;
+esac
 
 PYTHON=""
 for candidate in python3.12 python3.13; do
@@ -16,7 +24,7 @@ fi
 
 echo "Installing the Python packages…"
 [ -x "$PY" ] || "$PYTHON" -m venv "$ROOT/backend/.venv"
-"$PY" -m pip install --quiet --disable-pip-version-check -e "$ROOT/backend[dev]"
+"$PY" -m pip install --quiet --disable-pip-version-check -e "$ROOT/backend[$EXTRAS]"
 
 echo "Installing the interface packages…"
 if [ -z "${NPM_CONFIG_REGISTRY:-}" ] && [ "$(npm config get registry)" = "https://registry.npmjs.org/" ] &&
