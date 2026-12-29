@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 from typing import Any
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.core.db import new_id, utcnow
@@ -66,6 +66,11 @@ def listing(
     return describe(db, list(db.scalars(query.limit(limit).offset(offset))))
 
 
+def _among(column, ids: list[str]):
+    """Limits a query to these tasks. For very many, reading all rows is faster than comparing."""
+    return column.in_(ids) if len(ids) <= 500 else true()
+
+
 def describe(db: Session, items: list[Task]) -> list[dict]:
     """Task fields plus tags, subtask counts, dependencies and links, in a few queries."""
     ids = [t.id for t in items]
@@ -74,7 +79,7 @@ def describe(db: Session, items: list[Task]) -> list[dict]:
         parent: (total, done)
         for parent, total, done in db.execute(
             select(Task.parent_id, func.count(), func.count(Task.completed_at))
-            .where(Task.parent_id.in_(ids), Task.deleted_at.is_(None))
+            .where(_among(Task.parent_id, ids), Task.deleted_at.is_(None))
             .group_by(Task.parent_id)
         )
     }
@@ -83,7 +88,7 @@ def describe(db: Session, items: list[Task]) -> list[dict]:
     for task_id, other, finished in db.execute(
         select(TaskDependency.task_id, Task.id, Task.completed_at)
         .join(Task, Task.id == TaskDependency.depends_on_id)
-        .where(TaskDependency.task_id.in_(ids), Task.deleted_at.is_(None))
+        .where(_among(TaskDependency.task_id, ids), Task.deleted_at.is_(None))
     ):
         needs[task_id].append(other)
         if finished is None:
@@ -92,7 +97,7 @@ def describe(db: Session, items: list[Task]) -> list[dict]:
     for task_id, page_id in db.execute(
         select(TaskPage.task_id, TaskPage.page_id)
         .join(Page, Page.id == TaskPage.page_id)
-        .where(TaskPage.task_id.in_(ids), Page.deleted_at.is_(None))
+        .where(_among(TaskPage.task_id, ids), Page.deleted_at.is_(None))
     ):
         linked[task_id].append(page_id)
     return [

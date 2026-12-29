@@ -5,7 +5,7 @@ import re
 from collections import Counter, defaultdict
 
 import numpy as np
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer
 
 from app.models import (
@@ -44,8 +44,10 @@ def build(db: Session, index: SemanticIndex | None) -> dict:
         .options(defer(Page.content))
         .where(Page.deleted_at.is_(None))
         .order_by(Page.updated_at.desc())
-    ).all()
-    pages = {p.id: p for p in rows[:MOST_PAGES]}
+        .limit(MOST_PAGES)
+    )
+    pages = {p.id: p for p in rows}
+    count = db.scalar(select(func.count()).select_from(Page).where(Page.deleted_at.is_(None)))
     nodes = [
         {"id": p.id, "kind": "page", "title": p.title or "Untitled", "icon": p.icon}
         for p in pages.values()
@@ -106,7 +108,7 @@ def build(db: Session, index: SemanticIndex | None) -> dict:
         "nodes": nodes,
         "edges": list(edges.values()),
         "topics": topics,
-        "left_out": len(rows) - len(pages),
+        "left_out": count - len(pages),
     }
 
 

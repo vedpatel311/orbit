@@ -1,5 +1,5 @@
 from app.models.agents import Agent, AgentRun
-from app.models.ai import ChatMessage, Chunk, Conversation, IndexTask
+from app.models.ai import ChatMessage, Chunk, Conversation, IndexTask, SearchRow
 from app.models.automations import Automation, AutomationRun
 from app.models.canvas import Canvas
 from app.models.core import File, FileLink, Page, PageLink, PageRevision, Setting
@@ -49,6 +49,7 @@ __all__ = [
     "PageRevision",
     "Project",
     "ProjectPage",
+    "SearchRow",
     "Setting",
     "Tag",
     "Task",

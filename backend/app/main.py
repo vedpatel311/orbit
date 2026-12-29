@@ -58,6 +58,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 lambda: automations.step(app.state.database, config),
                 lambda: living.step(app.state.database),
                 lambda: backup_schedule.step(app.state.database, config),
+                app.state.database.tune,
             ],
             idle=1,
         )

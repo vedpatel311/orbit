@@ -4,7 +4,9 @@ from datetime import UTC, date, datetime, time, timedelta
 import pytest
 from conftest import para
 from fakes import FakeEmbedder, FakeProvider
+from sqlalchemy import text
 
+from app.models import Task
 from app.services import planning, tasks
 
 TASKS = "/api/v1/tasks"
@@ -139,3 +141,19 @@ def test_a_plan_puts_tasks_on_days_with_room(client):
     # An hour is left today. What is due today goes there all the same.
     assert [[t["title"] for t in d["tasks"]] for d in days[:3]] == [["Late", "Now"], ["Soon"], []]
     assert [e["title"] for e in days[0]["events"]] == ["Workshop"] and later == ["Someday"]
+
+
+def test_many_tasks_are_listed_by_the_right_index(client):
+    database = client.app.state.database
+    with database.write_session() as db:
+        db.add_all(Task(title=f"t{n}") for n in range(500))
+        db.commit()
+    database.tune()
+    with database.read_session() as db:
+        plan = db.execute(
+            text(
+                "EXPLAIN QUERY PLAN SELECT id FROM tasks"
+                " WHERE parent_id IN ('a', 'b') AND deleted_at IS NULL"
+            )
+        ).all()
+    assert "ix_tasks_parent_id" in str(plan)

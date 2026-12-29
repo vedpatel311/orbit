@@ -46,11 +46,19 @@ STOP_WORDS = frozenset(
 )
 
 
+# Asking the text index for an item by its id would read all of it.
+ITS_ROW = "rowid = (SELECT row FROM search_rows WHERE kind = :k AND entity_id = :i)"
+
+
 def index(db: Session, kind: str, entity_id: str, title: str, body: str) -> None:
     _drop(db, kind, entity_id)
-    db.execute(
+    added = db.execute(
         text("INSERT INTO search_index(kind, entity_id, title, body) VALUES (:k, :i, :t, :b)"),
         {"k": kind, "i": entity_id, "t": title, "b": body},
+    )
+    db.execute(
+        text("INSERT INTO search_rows(kind, entity_id, row) VALUES (:k, :i, :r)"),
+        {"k": kind, "i": entity_id, "r": added.lastrowid},
     )
     semantic.enqueue(db, kind, entity_id)
 
@@ -61,16 +69,15 @@ def remove(db: Session, kind: str, entity_id: str) -> None:
 
 
 def _drop(db: Session, kind: str, entity_id: str) -> None:
-    db.execute(
-        text("DELETE FROM search_index WHERE entity_id = :i AND kind = :k"),
-        {"i": entity_id, "k": kind},
-    )
+    item = {"i": entity_id, "k": kind}
+    db.execute(text(f"DELETE FROM search_index WHERE {ITS_ROW}"), item)  # noqa: S608
+    db.execute(text("DELETE FROM search_rows WHERE kind = :k AND entity_id = :i"), item)
 
 
 def body(db: Session, kind: str, entity_id: str) -> str:
     return (
         db.scalar(
-            text("SELECT body FROM search_index WHERE entity_id = :i AND kind = :k"),
+            text(f"SELECT body FROM search_index WHERE {ITS_ROW}"),  # noqa: S608
             {"i": entity_id, "k": kind},
         )
         or ""
@@ -79,7 +86,7 @@ def body(db: Session, kind: str, entity_id: str) -> str:
 
 def entry(db: Session, kind: str, entity_id: str) -> tuple[str, str] | None:
     row = db.execute(
-        text("SELECT title, body FROM search_index WHERE entity_id = :i AND kind = :k"),
+        text(f"SELECT title, body FROM search_index WHERE {ITS_ROW}"),  # noqa: S608
         {"i": entity_id, "k": kind},
     ).first()
     return tuple(row) if row else None
@@ -181,7 +188,7 @@ def _titles(db: Session, keys: list[tuple[str, str]]) -> dict[tuple[str, str], s
     found = {}
     for kind, entity_id in keys:
         title = db.scalar(
-            text("SELECT title FROM search_index WHERE entity_id = :i AND kind = :k"),
+            text(f"SELECT title FROM search_index WHERE {ITS_ROW}"),  # noqa: S608
             {"i": entity_id, "k": kind},
         )
         if title is not None:

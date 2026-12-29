@@ -24,6 +24,16 @@ class Chunk(IdMixin, Base):
     vector: Mapped[bytes] = mapped_column(LargeBinary)
 
 
+class SearchRow(Base):
+    """Where an item stands in the text index, which can't be looked up by item itself."""
+
+    __tablename__ = "search_rows"
+
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    entity_id: Mapped[str] = mapped_column(primary_key=True)
+    row: Mapped[int]
+
+
 class IndexTask(Base):
     """Something whose passages are out of date. Written in the same transaction as the change."""
 

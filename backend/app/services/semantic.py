@@ -140,7 +140,10 @@ class SemanticIndex:
 
     def _plan(self, db: Session, task: IndexTask):
         row = db.execute(
-            text("SELECT title, body FROM search_index WHERE entity_id = :i AND kind = :k"),
+            text(
+                "SELECT title, body FROM search_index WHERE rowid ="
+                " (SELECT row FROM search_rows WHERE kind = :k AND entity_id = :i)"
+            ),
             {"i": task.entity_id, "k": task.kind},
         ).first()
         if row is None:

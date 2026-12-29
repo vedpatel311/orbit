@@ -1,5 +1,6 @@
 """Database engine, sessions and shared column types."""
 
+import time
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -82,6 +83,25 @@ class Database:
         self.write_session = sessionmaker(
             self.engine.execution_options(orbit_write=True), expire_on_commit=False
         )
+
+        self._tuned = float("-inf")
+
+    def tune(self) -> bool:
+        """Once an hour, lets SQLite look at how the data has grown.
+
+        Without that it guesses which index to use, and with thousands of tasks it guesses wrong.
+        """
+        if time.monotonic() - self._tuned < 3600:
+            return False
+        self._tuned = time.monotonic()
+        connection = self.engine.raw_connection()
+        try:
+            connection.cursor().execute("PRAGMA optimize=0x10002")
+        finally:
+            connection.close()
+        # Open connections would go on with what they knew.
+        self.engine.dispose()
+        return False
 
     def close(self) -> None:
         self.engine.dispose()
