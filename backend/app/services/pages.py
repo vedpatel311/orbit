@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session, defer
 
 from app.core.db import new_id, utcnow
 from app.core.errors import Conflict, Invalid, NotFound
-from app.models import File, Page, PageLink, PageRevision
+from app.models import EntityTag, File, Page, PageLink, PageRevision
 from app.services import blocks as doc
-from app.services import search
+from app.services import search, tags
 
 REVISION_INTERVAL = timedelta(minutes=5)
 MAX_REVISIONS = 200
@@ -48,12 +48,19 @@ def _sync_derived(db: Session, page: Page) -> None:
     """Refresh what is computed from content: plain text, search index and links."""
     page.plain_text = doc.to_plain_text(page.content)
     db.flush()
-    search.index(db, "page", page.id, page.title, page.plain_text)
+    reindex(db, page)
     db.execute(delete(PageLink).where(PageLink.source_id == page.id))
     wanted = doc.linked_page_ids(page.content) - {page.id}
     if wanted:
         for target in db.scalars(select(Page.id).where(Page.id.in_(wanted))):
             db.add(PageLink(source_id=page.id, target_id=target))
+
+
+def reindex(db: Session, page: Page) -> None:
+    names = tags.for_entities(db, "page", [page.id])[page.id]
+    # Tags are part of the text, so searching for "#home" finds the page.
+    marked = " ".join(f"#{name}" for name in names)
+    search.index(db, "page", page.id, page.title, f"{page.plain_text}\n{marked}".strip())
 
 
 def create(
@@ -254,7 +261,9 @@ def duplicate(db: Session, page_id: str) -> Page:
         db.add(copy)
         db.flush()
         copies.append(copy)
-    for copy in copies:
+    names = tags.for_entities(db, "page", list(ids))
+    for original, copy in zip(originals, copies, strict=True):
+        tags.set_tags(db, "page", copy.id, names[original.id])
         _sync_derived(db, copy)
     db.commit()
     return copies[0]
@@ -296,7 +305,7 @@ def restore(db: Session, page_id: str) -> Page:
     page.position = _next_position(db, page.parent_id)
     for item in db.scalars(select(Page).where(Page.deleted_root_id == page_id)).all():
         item.deleted_at = item.deleted_root_id = None
-        search.index(db, "page", item.id, item.title, item.plain_text)
+        reindex(db, item)
     db.commit()
     return page
 
@@ -312,6 +321,8 @@ def delete_forever(db: Session, page_id: str) -> None:
         )
         .values(parent_id=None)
     )
+    gone = select(Page.id).where(Page.deleted_root_id == page_id)
+    db.execute(delete(EntityTag).where(EntityTag.kind == "page", EntityTag.entity_id.in_(gone)))
     db.execute(delete(Page).where(Page.deleted_root_id == page_id))
     db.commit()
 

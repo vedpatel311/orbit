@@ -7,6 +7,7 @@ import {
   Folders,
   FilePlus2,
   House,
+  Inbox,
   MessageCircleQuestionMark,
   Moon,
   PanelLeft,
@@ -35,7 +36,7 @@ type Action = { label: string; words?: string; icon: LucideIcon; keys?: string; 
 export function CommandPalette() {
   const { paletteOpen, setPalette } = useUi()
   return (
-    <Dialog.Root open={paletteOpen} onOpenChange={setPalette}>
+    <Dialog.Root open={paletteOpen} onOpenChange={(open) => setPalette(open)}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/25 dark:bg-black/55" />
         <Dialog.Content
@@ -61,7 +62,7 @@ function useDebounced(value: string, delay: number) {
 
 function Palette({ close }: { close: () => void }) {
   const navigate = useNavigate()
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => useUi.getState().paletteQuery)
   const text = query.trim()
   const settled = useDebounced(text, 80)
   const { data: pages = [] } = usePages()
@@ -96,6 +97,7 @@ function Palette({ close }: { close: () => void }) {
       icon: MessageCircleQuestionMark,
       run: () => navigate('/ask'),
     },
+    { label: 'Go to Inbox', words: 'capture', icon: Inbox, run: () => navigate('/inbox') },
     { label: 'Go to Tasks', words: 'todo', icon: CircleCheck, run: () => navigate('/tasks') },
     { label: 'Go to Projects', icon: Folders, run: () => navigate('/projects') },
     {

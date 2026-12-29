@@ -8,7 +8,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse
 
 from app.ai.runtime import AiRuntime
-from app.api import ai, inbox, pages, system, work
+from app.api import ai, connections, inbox, pages, system, work
 from app.core.config import Config, get_config
 from app.core.db import Database
 from app.core.errors import error_response, install_error_handlers
@@ -63,6 +63,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     api = APIRouter(prefix="/api/v1")
     for router in (
         pages.router,
+        connections.router,
         system.router,
         work.tasks_api,
         work.projects_api,

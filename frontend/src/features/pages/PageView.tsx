@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Braces, Ellipsis, FileDown, History, ImagePlus, SmilePlus, Star, X } from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 
 import { PAGE_ICONS, PageIcon } from '@/components/PageIcon'
 import { Button, IconButton, Problem } from '@/components/ui'
@@ -13,6 +13,7 @@ import { useUi } from '@/stores/ui'
 import type { BlockJson, Page, PageSummary } from '@/types'
 import { cx, pageTitle, timeAgo } from '@/utils'
 
+import { PageConnections, PageTags } from './Connections'
 import { HistoryDialog } from './PageDialogs'
 import { PageMenu } from './PageTree'
 import { clearDraft, closingSaves, PageSaver, recoverDraft, type SaveStatus } from './saver'
@@ -280,6 +281,7 @@ function LoadedPage({ page: loaded }: { page: Page }) {
             }}
             className="field-sizing-content w-full resize-none bg-transparent text-[32px] leading-tight font-bold tracking-[-0.025em] outline-none placeholder:text-faint/50"
           />
+          <PageTags pageId={loaded.id} />
         </div>
         <div className={cx(column, 'orbit-editor pt-3 pb-10')}>
           <Suspense fallback={<p className="px-[54px] text-faint">Opening editor…</p>}>
@@ -292,7 +294,7 @@ function LoadedPage({ page: loaded }: { page: Page }) {
             />
           </Suspense>
         </div>
-        <Backlinks pageId={loaded.id} className={column} />
+        <PageConnections pageId={loaded.id} className={cx(column, 'px-[54px]')} />
       </div>
       {showHistory && (
         <HistoryDialog
@@ -416,32 +418,5 @@ function IconPicker({
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-  )
-}
-
-function Backlinks({ pageId, className }: { pageId: string; className: string }) {
-  const { data } = useQuery({
-    queryKey: ['backlinks', pageId],
-    queryFn: () => api.backlinks(pageId),
-  })
-  if (!data?.length) return <div className="h-32" />
-  return (
-    <section className={cx(className, 'px-[54px] pt-4 pb-24')}>
-      <h2 className="border-t border-line pt-4 text-xs font-medium text-faint">
-        Linked from {data.length === 1 ? '1 page' : `${data.length} pages`}
-      </h2>
-      <ul className="mt-1.5 -ml-2">
-        {data.map((p) => (
-          <li key={p.id}>
-            <Link
-              to={`/pages/${p.id}`}
-              className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] hover:bg-hover"
-            >
-              <PageIcon name={p.icon} /> {pageTitle(p)}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }

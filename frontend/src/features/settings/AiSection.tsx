@@ -155,6 +155,16 @@ export function AiSection() {
           )
         )}
       </Row>
+      {status.data.search_model === 'ready' && settings.semantic_search && (
+        <Row label="Suggest tags and related pages" hint="Shown on a page, for you to accept.">
+          <Choice
+            label="Suggest tags and related pages"
+            value={settings.suggest_connections ? 'on' : 'off'}
+            options={{ on: 'On', off: 'Off' }}
+            onChange={(v) => set({ suggest_connections: v === 'on' })}
+          />
+        </Row>
+      )}
     </Section>
   )
 }

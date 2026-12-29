@@ -95,6 +95,17 @@ export const api = {
   deleteForever: (id: string) => request<void>(`/pages/trash/${id}`, { method: 'DELETE' }),
   backlinks: (id: string) =>
     request<Pick<PageSummary, 'id' | 'title' | 'icon'>[]>(`/pages/${id}/backlinks`),
+  connections: (id: string) => request<T.Connections>(`/pages/${id}/connections`),
+  setPageTags: (id: string, tags: string[]) =>
+    request<string[]>(`/pages/${id}/tags`, { method: 'PUT', body: { tags } }),
+  tagIdeas: (id: string) => request<string[]>(`/pages/${id}/tag-ideas`, { method: 'POST' }),
+  connect: (id: string, other: string, on: boolean) =>
+    request<void>(`/pages/${id}/connections/${other}`, { method: on ? 'PUT' : 'DELETE' }),
+  dismissSuggestion: (id: string, kind: 'page' | 'tag', value: string, dismissed: boolean) =>
+    request<void>(`/pages/${id}/dismissals`, {
+      method: 'POST',
+      body: { kind, value, dismissed },
+    }),
   revisions: (id: string) => request<T.RevisionSummary[]>(`/pages/${id}/revisions`),
   revision: (id: string, rev: string) => request<T.Revision>(`/pages/${id}/revisions/${rev}`),
   restoreRevision: (id: string, rev: string) =>

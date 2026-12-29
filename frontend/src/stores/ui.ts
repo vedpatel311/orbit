@@ -12,11 +12,13 @@ type UiState = {
   sidebarOpen: boolean
   expanded: Record<string, boolean>
   paletteOpen: boolean
+  /** What the palette starts with, e.g. a tag to look up. */
+  paletteQuery: string
   addingTask: boolean
   toasts: Toast[]
   toggleSidebar: () => void
   setExpanded: (id: string, open: boolean) => void
-  setPalette: (open: boolean) => void
+  setPalette: (open: boolean, query?: string) => void
   setAddingTask: (open: boolean) => void
   toast: (text: string, options?: Partial<Pick<Toast, 'tone' | 'action'>>) => void
   dismissToast: (id: number) => void
@@ -34,10 +36,11 @@ export const useUi = create<UiState>()(
       expanded: {},
       paletteOpen: false,
       addingTask: false,
+      paletteQuery: '',
       toasts: [],
       toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
       setExpanded: (id, open) => set((s) => ({ expanded: { ...s.expanded, [id]: open } })),
-      setPalette: (paletteOpen) => set({ paletteOpen }),
+      setPalette: (paletteOpen, paletteQuery = '') => set({ paletteOpen, paletteQuery }),
       setAddingTask: (addingTask) => set({ addingTask }),
       toast: (text, options) => {
         const id = nextToast++

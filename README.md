@@ -58,6 +58,9 @@ pictures or CSV files, and Orbit suggests a title, a project and tasks. Nothing 
 accept it. LM Studio, llama.cpp and other servers on this computer that speak OpenAI's format work
 too, except for reading pictures.
 
+With the search model, a page also shows tags that fit and pages that may be related, with the reason.
+How often they are right is measured in `evaluations/`.
+
 Orbit opens a link in the inbox only when you press *Read this page*.
 
 Search can also find notes that say the same thing in other words. Run `./scripts/setup.sh --ai`

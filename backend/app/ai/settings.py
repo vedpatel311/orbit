@@ -25,6 +25,8 @@ class AiSettings(BaseModel):
     temperature: float = Field(default=0.3, ge=0, le=2)
     timeout_seconds: int = Field(default=180, ge=10, le=1800)
     semantic_search: bool = True
+    # Related pages and tags, offered on a page.
+    suggest_connections: bool = True
 
     @field_validator("base_url")
     @classmethod

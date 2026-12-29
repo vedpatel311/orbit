@@ -164,6 +164,7 @@ export type AiSettings = {
   temperature: number
   timeout_seconds: number
   semantic_search: boolean
+  suggest_connections: boolean
 }
 export type AiStatus = {
   settings: AiSettings
@@ -235,4 +236,18 @@ export type InboxChoice = {
   due_date: string | null
   tags: string[]
   tasks: { title: string; due_date: string | null }[]
+}
+
+type BriefPage = { id: string; title: string; icon: string | null }
+export type RelatedPage = BriefPage & {
+  score: number
+  here: string
+  there: string
+  shared_tags: string[]
+}
+export type Connections = {
+  tags: string[]
+  suggested_tags: { name: string; score: number; because: string[] }[]
+  connected: BriefPage[]
+  related: RelatedPage[]
 }

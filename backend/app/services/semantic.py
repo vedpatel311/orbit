@@ -83,7 +83,7 @@ class SemanticIndex:
         self.embedder = embedder
         self._lock = threading.Lock()
         self._version = 0
-        self._cached: tuple[int, list[str], np.ndarray] | None = None
+        self._cached: tuple[int, list[str], list[tuple[str, str]], np.ndarray] | None = None
 
     def progress(self, db: Session) -> dict[str, int]:
         return {
@@ -154,16 +154,56 @@ class SemanticIndex:
         )
         return title, plan, dict(known.all())
 
-    def matrix(self, db: Session) -> tuple[list[str], np.ndarray]:
-        """Every passage id with its vector, one row each."""
+    def matrix(self, db: Session) -> tuple[list[str], list[tuple[str, str]], np.ndarray]:
+        """Every passage id, whose it is, and its vector, one row each."""
         with self._lock:
             version = self._version
             if self._cached is None or self._cached[0] != version:
-                rows = db.execute(select(Chunk.id, Chunk.vector)).all()
-                vectors = np.frombuffer(b"".join(v for _, v in rows), dtype=np.float32)
+                rows = db.execute(select(Chunk.id, Chunk.kind, Chunk.entity_id, Chunk.vector)).all()
+                vectors = np.frombuffer(b"".join(r[3] for r in rows), dtype=np.float32)
                 shaped = vectors.reshape(len(rows), -1) if rows else np.empty((0, 0), np.float32)
-                self._cached = (version, [i for i, _ in rows], shaped)
-            return self._cached[1], self._cached[2]
+                self._cached = (version, [r[0] for r in rows], [(r[1], r[2]) for r in rows], shaped)
+            return self._cached[1:]
+
+    def pages(self, db: Session) -> tuple[list[str], np.ndarray]:
+        """One direction per page: the mean of its passages."""
+        _, owners, vectors = self.matrix(db)
+        rows: dict[str, list[int]] = {}
+        for n, (kind, entity_id) in enumerate(owners):
+            if kind == "page":
+                rows.setdefault(entity_id, []).append(n)
+        if not rows:
+            return [], np.empty((0, 0), np.float32)
+        means = np.stack([vectors[r].mean(axis=0) for r in rows.values()])
+        lengths = np.linalg.norm(means, axis=1, keepdims=True)
+        return list(rows), means / np.where(lengths == 0, 1, lengths)
+
+    def similar_pages(self, db: Session, page_id: str, least: float) -> list[tuple[str, float]]:
+        """Other pages by how alike they are as a whole, best first. Needs no model."""
+        ids, directions = self.pages(db)
+        if page_id not in ids:
+            return []
+        scores = directions @ directions[ids.index(page_id)]
+        return [
+            (ids[n], float(scores[n]))
+            for n in np.argsort(-scores)
+            if ids[n] != page_id and scores[n] >= least
+        ]
+
+    def closest_passages(self, db: Session, page_id: str, other_id: str) -> tuple[str, str]:
+        """The passage of each page that is most like one of the other's."""
+        ids, owners, vectors = self.matrix(db)
+        here = [n for n, owner in enumerate(owners) if owner == ("page", page_id)]
+        there = [n for n, owner in enumerate(owners) if owner == ("page", other_id)]
+        if not here or not there:
+            return "", ""
+        a, b = divmod(int(np.argmax(vectors[here] @ vectors[there].T)), len(there))
+        found = dict(
+            db.execute(
+                select(Chunk.id, Chunk.text).where(Chunk.id.in_([ids[here[a]], ids[there[b]]]))
+            ).all()
+        )
+        return found.get(ids[here[a]], ""), found.get(ids[there[b]], "")
 
     def nearest(
         self, db: Session, query: str, limit: int, least: float, kinds: list[str] | None = None
@@ -171,7 +211,7 @@ class SemanticIndex:
         """The passages closest in meaning, best first. Empty when the model isn't ready."""
         if not self.embedder.warm():
             return []
-        ids, vectors = self.matrix(db)
+        ids, _, vectors = self.matrix(db)
         if not ids:
             return []
         scores = vectors @ self.embedder.encode([query])[0]

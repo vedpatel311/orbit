@@ -18,6 +18,7 @@ class AiSettingsPatch(In):
     temperature: float | None = None
     timeout_seconds: int | None = None
     semantic_search: bool | None = None
+    suggest_connections: bool | None = None
 
 
 class AiStatus(BaseModel):

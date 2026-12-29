@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 
 import { RepeatSelect, Select, TextArea } from '@/components/fields'
 import { PageIcon } from '@/components/PageIcon'
+import { TagEditor } from '@/components/TagEditor'
 import { IconButton } from '@/components/ui'
 import { usePages } from '@/features/pages/usePages'
 import { api } from '@/services/api'
@@ -350,56 +351,6 @@ function Estimate({
       />
       {(draft ?? value) !== null && <span className="-ml-1">minutes</span>}
     </span>
-  )
-}
-
-function TagEditor({ tags, onSave }: { tags: string[]; onSave: (tags: string[]) => void }) {
-  const [text, setText] = useState('')
-  const { data: known = [] } = useQuery({ queryKey: ['tags'], queryFn: api.tags })
-  const add = () => {
-    const names = text.split(/[,\s]+/).filter(Boolean)
-    if (names.length) onSave([...tags, ...names])
-    setText('')
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-1">
-      {tags.map((tag) => (
-        <span
-          key={tag}
-          className="flex items-center gap-0.5 rounded-full py-px pr-1 pl-2 text-xs text-soft shadow-[inset_0_0_0_1px_var(--line)]"
-        >
-          {tag}
-          <button
-            type="button"
-            aria-label={`Remove tag ${tag}`}
-            className="rounded p-0.5 hover:bg-active"
-            onClick={() => onSave(tags.filter((t) => t !== tag))}
-          >
-            <X size={11} />
-          </button>
-        </span>
-      ))}
-      <input
-        aria-label="Add a tag"
-        list="known-tags"
-        placeholder="Add a tag"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={add}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ',') {
-            e.preventDefault()
-            add()
-          }
-        }}
-        className="h-7 w-24 bg-transparent text-[13px] outline-none placeholder:text-faint"
-      />
-      <datalist id="known-tags">
-        {known.map((t) => (
-          <option key={t.name} value={t.name} />
-        ))}
-      </datalist>
-    </div>
   )
 }
 

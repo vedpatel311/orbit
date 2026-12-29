@@ -177,3 +177,17 @@ test.describe('without the service worker, which would answer before the test ca
     expect(delayed).toBe(true)
   })
 })
+
+test('tags on a page are kept, looked up and removed', async ({ page }) => {
+  await newPage(page, 'Tagged heron')
+  const add = page.getByLabel('Add a tag')
+  await add.fill('wetland')
+  await add.press('Enter')
+  await expect(page.getByRole('button', { name: 'Remove tag wetland' })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'wetland', exact: true }).click()
+  await expect(page.getByRole('option', { name: /Tagged heron/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Remove tag wetland' }).click()
+  await expect(page.getByRole('button', { name: 'Remove tag wetland' })).toHaveCount(0)
+})
