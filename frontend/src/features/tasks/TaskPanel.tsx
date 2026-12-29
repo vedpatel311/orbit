@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus, Sparkles, Trash2, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { RepeatSelect, Select, TextArea } from '@/components/fields'
@@ -28,12 +28,26 @@ export function TaskPanel() {
     queryFn: () => api.task(taskId!),
     enabled: !!taskId,
   })
+  const panel = useRef<HTMLElement>(null)
+  // The keyboard goes where the user looks: into the panel, and back when it closes.
+  useEffect(() => {
+    if (!taskId) return
+    const before = document.activeElement as HTMLElement | null
+    const here = panel.current
+    here?.focus()
+    return () => {
+      const now = document.activeElement
+      if (!now || now === document.body || here?.contains(now)) before?.focus()
+    }
+  }, [taskId])
   if (!taskId) return null
   return (
     <aside
+      ref={panel}
+      tabIndex={-1}
       aria-label="Task details"
       onKeyDown={(e) => e.key === 'Escape' && open(null)}
-      className="flex w-[360px] shrink-0 flex-col animate-settle border-l border-line bg-bg max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:shadow-pop"
+      className="flex w-[360px] outline-none shrink-0 flex-col animate-settle border-l border-line bg-bg max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:shadow-pop"
     >
       {error && (
         <div className="p-5">

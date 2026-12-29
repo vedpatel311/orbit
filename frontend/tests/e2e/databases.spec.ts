@@ -22,7 +22,7 @@ test('a database is made, filled, moved on its board, filtered and exported', as
   await page.getByLabel('Notes of Fern').press('Enter')
   await page.getByRole('button', { name: 'Status of Fern' }).click()
   await page.getByRole('button', { name: 'To do' }).click()
-  await expect(page.getByRole('button', { name: 'Status of Fern' })).toHaveText('To do')
+  await expect(page.getByRole('button', { name: 'Status of Fern' })).toContainText('To do')
   await page.getByLabel('Watered of Fern').fill('2031-05-04')
   await page.getByLabel('Watered of Fern').blur()
   // Changes are sent one after the other. The last one tells that all have arrived.
@@ -46,7 +46,12 @@ test('a database is made, filled, moved on its board, filtered and exported', as
   await page.mouse.up()
   await expect(column('Done').getByRole('button', { name: /^Fern/ })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Table', exact: true }).click()
+  // Clicks don't count in the first moments after something was dropped.
+  const table = page.getByRole('button', { name: 'Table', exact: true })
+  await expect(async () => {
+    await table.click()
+    await expect(table).toHaveAttribute('aria-pressed', 'true', { timeout: 500 })
+  }).toPass()
   await page.getByRole('button', { name: 'Filter' }).click()
   await page.getByRole('button', { name: 'Add a filter' }).click()
   await page.getByLabel('Column of filter 1').selectOption('Status')

@@ -184,6 +184,7 @@ function LoadedPage({ page: loaded }: { page: Page }) {
   return (
     <>
       <TopBar
+        heading="hidden"
         crumbs={pathTo(pages, loaded.id)
           .slice(0, -1)
           .map((p) => ({ label: pageTitle(p), to: `/pages/${p.id}` }))}

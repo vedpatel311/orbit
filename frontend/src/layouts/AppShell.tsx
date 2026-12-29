@@ -38,6 +38,16 @@ export function AppShell() {
 
   return (
     <Tooltip.Provider delayDuration={500}>
+      <a
+        href="#content"
+        onClick={(e) => {
+          e.preventDefault()
+          document.getElementById('content')?.focus()
+        }}
+        className="fixed top-2 left-2 z-50 -translate-y-20 rounded-md bg-raised px-3 py-1.5 text-[13px] font-medium shadow-pop focus:translate-y-0"
+      >
+        Skip to content
+      </a>
       <div className="flex h-full">
         {sidebarOpen && <Sidebar />}
         <div
@@ -46,7 +56,7 @@ export function AppShell() {
             !sidebarOpen && 'ml-2',
           )}
         >
-          <main className="flex min-w-0 flex-1 flex-col">
+          <main id="content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
             <Outlet />
           </main>
           <TaskPanel />

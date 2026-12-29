@@ -91,6 +91,7 @@ function Loaded({ database }: { database: Database }) {
   return (
     <>
       <TopBar
+        heading="hidden"
         crumbs={[{ label: 'Databases', to: '/databases' }]}
         current={database.name}
         actions={

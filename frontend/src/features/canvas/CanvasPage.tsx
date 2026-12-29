@@ -26,6 +26,7 @@ export function CanvasPage() {
   return (
     <>
       <TopBar
+        heading="hidden"
         crumbs={crumbs}
         current={data && (data.name || 'Untitled')}
         actions={

@@ -143,9 +143,7 @@ export function Tabs<K extends string>({
         >
           {text}
           {!!counts?.[key] && (
-            <span className="ml-1.5 text-xs font-normal text-faint tabular-nums">
-              {counts[key]}
-            </span>
+            <span className="ml-1.5 text-xs font-normal text-soft tabular-nums">{counts[key]}</span>
           )}
         </button>
       ))}

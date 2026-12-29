@@ -16,8 +16,10 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${port}`, channel: 'chrome', trace: 'off' },
   // The assistant's tests give Orbit a stand-in model that can hang, so nothing runs beside them.
   projects: [
-    { name: 'workspace', testIgnore: 'assistant.spec.ts' },
+    { name: 'workspace', testIgnore: ['assistant.spec.ts', 'accessibility.spec.ts'] },
     { name: 'assistant', testMatch: 'assistant.spec.ts', dependencies: ['workspace'] },
+    // Fills every screen, which tests that count on empty ones would notice.
+    { name: 'accessibility', testMatch: 'accessibility.spec.ts', dependencies: ['assistant'] },
   ],
   webServer: {
     command: '.venv/bin/python -m app.cli serve',

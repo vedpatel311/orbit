@@ -183,7 +183,8 @@ function Choices({ property, value, linked, label, onSave }: Props) {
   }
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger aria-label={label} className={cx(cell, 'overflow-hidden text-left')}>
+      <Popover.Trigger className={cx(cell, 'overflow-hidden text-left')}>
+        <span className="sr-only">{label}: </span>
         <Shown property={property} value={value} linked={linked} />
       </Popover.Trigger>
       <Popover.Portal>
@@ -219,7 +220,8 @@ function Links({ property, value, linked, label, onSave }: Props) {
   const chosen = (value as string[] | undefined) ?? []
   return (
     <Popover.Root>
-      <Popover.Trigger aria-label={label} className={cx(cell, 'truncate text-left')}>
+      <Popover.Trigger className={cx(cell, 'truncate text-left')}>
+        <span className="sr-only">{label}: </span>
         <Shown property={property} value={value} linked={linked} />
       </Popover.Trigger>
       <Popover.Portal>

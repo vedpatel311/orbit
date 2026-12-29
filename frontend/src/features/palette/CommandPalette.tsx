@@ -257,6 +257,18 @@ function Palette({ close }: { close: () => void }) {
             ))}
           </Command.Group>
         )}
+        {/* Enter takes the first item, so a command that was typed comes before a task of that name. */}
+        {shown.length > 0 && (
+          <Command.Group heading="Commands" className={group}>
+            {shown.map((a) => (
+              <Command.Item key={a.label} value={a.label} onSelect={pick(a.run)} className={item}>
+                <a.icon size={15} strokeWidth={1.8} className="text-faint" />
+                <span className="flex-1">{a.label}</span>
+                {a.keys && <kbd className="font-sans text-xs text-faint">{a.keys}</kbd>}
+              </Command.Item>
+            ))}
+          </Command.Group>
+        )}
         {text && (
           <Command.Group heading="Do" className={group}>
             <Command.Item value="add-task" onSelect={pick(() => void addTask())} className={item}>
@@ -271,17 +283,6 @@ function Palette({ close }: { close: () => void }) {
               <MessageCircleQuestionMark size={15} strokeWidth={1.8} className="text-faint" />
               <span className="truncate">Ask “{text}”</span>
             </Command.Item>
-          </Command.Group>
-        )}
-        {shown.length > 0 && (
-          <Command.Group heading="Commands" className={group}>
-            {shown.map((a) => (
-              <Command.Item key={a.label} value={a.label} onSelect={pick(a.run)} className={item}>
-                <a.icon size={15} strokeWidth={1.8} className="text-faint" />
-                <span className="flex-1">{a.label}</span>
-                {a.keys && <kbd className="font-sans text-xs text-faint">{a.keys}</kbd>}
-              </Command.Item>
-            ))}
           </Command.Group>
         )}
       </Command.List>

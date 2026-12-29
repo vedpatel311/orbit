@@ -109,7 +109,7 @@ export function AutomationsPage() {
                     onChange={() => save.mutate({ id: item.id, body: { enabled: !item.enabled } })}
                     className="switch mt-0.5"
                   />
-                  <div className={cx('min-w-0 flex-1', !item.enabled && 'opacity-60')}>
+                  <div className={cx('min-w-0 flex-1', !item.enabled && 'text-soft')}>
                     <h2 className="text-[13px] font-medium">{item.name}</h2>
                     <p className="mt-0.5 text-[13px] text-soft">
                       {sentence(item, agents, projects, databases)}

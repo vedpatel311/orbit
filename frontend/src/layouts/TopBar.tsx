@@ -8,8 +8,11 @@ import { useUi } from '@/stores/ui'
 type Props = {
   crumbs?: { label: string; to: string }[]
   current?: string
-  /** For screens without a heading of their own: `current` becomes it. */
-  heading?: boolean
+  /**
+   * For screens without a heading of their own: `current` becomes it. Where the title is a field,
+   * it is `hidden` and only read out.
+   */
+  heading?: boolean | 'hidden'
   /** View switcher and similar, beside the title. */
   children?: ReactNode
   actions?: ReactNode
@@ -22,7 +25,8 @@ export function TopBar({ crumbs = [], current, heading, children, actions }: Pro
       {!sidebarOpen && (
         <IconButton icon={PanelLeft} label="Show sidebar" shortcut="⌘\" onClick={toggleSidebar} />
       )}
-      {heading ? (
+      {heading === 'hidden' && <h1 className="sr-only">{current}</h1>}
+      {heading === true ? (
         <h1 className="mr-3 pl-2 text-[15px] font-semibold tracking-[-0.01em]">{current}</h1>
       ) : (
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center text-[13px]">

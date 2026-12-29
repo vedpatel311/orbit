@@ -84,6 +84,7 @@ function Loaded({ project }: { project: ProjectDetail }) {
   return (
     <>
       <TopBar
+        heading="hidden"
         crumbs={[{ label: 'Projects', to: '/projects' }]}
         current={project.name}
         actions={

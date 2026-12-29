@@ -42,6 +42,7 @@ export default function Editor({ pageId, content, dark, onChange, onReady }: Pro
   const editor = useCreateBlockNote({
     schema,
     extensions: [syntaxHighlighter],
+    domAttributes: { editor: { 'aria-label': 'Page text' } },
     initialContent: content.length ? (content as never) : undefined,
     tables: { headers: true, splitCells: true, cellBackgroundColor: true, cellTextColor: true },
     uploadFile: async (file) => {
