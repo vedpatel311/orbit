@@ -11,6 +11,7 @@ import {
   Search,
   Settings,
   Trash2,
+  Table2,
   Waypoints,
   Zap,
   type LucideIcon,
@@ -79,6 +80,7 @@ export function Sidebar() {
         <NavRow to="/tasks" icon={CircleCheck} label="Tasks" count={due} countLabel="due" />
         <NavRow to="/projects" icon={Folders} label="Projects" />
         <NavRow to="/calendar" icon={CalendarDays} label="Calendar" />
+        <NavRow to="/databases" icon={Table2} label="Databases" within />
         <NavRow to="/knowledge" icon={Waypoints} label="Knowledge" />
         <NavRow to="/agents" icon={Bot} label="Agents" within />
         <NavRow to="/automations" icon={Zap} label="Automations" />

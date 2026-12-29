@@ -124,6 +124,26 @@ export const api = {
   automationRuns: () => request<T.AutomationRun[]>('/automation-runs'),
   cancelAutomationRun: (id: string) =>
     request<T.AutomationRun>(`/automation-runs/${id}/cancel`, { method: 'POST' }),
+  databases: () => request<T.DatabaseSummary[]>('/databases'),
+  database: (id: string) => request<T.Database>(`/databases/${id}`),
+  createDatabase: (body: T.DatabaseDesign) =>
+    request<T.Database>('/databases', { method: 'POST', body }),
+  draftDatabase: (text: string) =>
+    request<T.DatabaseDesign>('/databases/draft', { method: 'POST', body: { text } }),
+  importDatabase: (file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return request<T.Database>('/databases/import', { method: 'POST', body })
+  },
+  updateDatabase: (id: string, body: Partial<T.DatabaseDesign> & { lose_values?: boolean }) =>
+    request<T.Database>(`/databases/${id}`, { method: 'PATCH', body }),
+  deleteDatabase: (id: string) => request<void>(`/databases/${id}`, { method: 'DELETE' }),
+  record: (id: string) => request<T.DatabaseRecord>(`/records/${id}`),
+  createRecord: (id: string, body: Pick<T.DatabaseRecord, 'title' | 'values'>) =>
+    request<T.DatabaseRecord>(`/databases/${id}/records`, { method: 'POST', body }),
+  updateRecord: (id: string, body: T.RecordChange) =>
+    request<T.DatabaseRecord>(`/records/${id}`, { method: 'PATCH', body }),
+  deleteRecord: (id: string) => request<void>(`/records/${id}`, { method: 'DELETE' }),
   living: (id: string) => request<T.Living | null>(`/pages/${id}/living`),
   setLiving: (id: string, body: T.LivingInput) =>
     request<T.Living>(`/pages/${id}/living`, { method: 'PUT', body }),

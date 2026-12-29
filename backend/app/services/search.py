@@ -12,14 +12,20 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.db import utcnow
-from app.models import CalendarEvent, Page, Project, Task
+from app.models import CalendarEvent, DatabaseRecord, Page, Project, Task
 from app.services import semantic
 from app.services.semantic import SemanticIndex
 
 # Matches are wrapped in control characters, so clients can highlight without HTML.
 MARK_START, MARK_END = "\x02", "\x03"
 
-MODELS = {"page": Page, "task": Task, "project": Project, "event": CalendarEvent}
+MODELS = {
+    "page": Page,
+    "task": Task,
+    "project": Project,
+    "event": CalendarEvent,
+    "record": DatabaseRecord,
+}
 # Reciprocal rank fusion: a result's place in each list counts, not the lists' unlike scores.
 RANK_OFFSET = 60
 # Below this similarity, passages are mostly unrelated. Chosen in evaluations/.
@@ -67,6 +73,14 @@ def body(db: Session, kind: str, entity_id: str) -> str:
         )
         or ""
     )
+
+
+def entry(db: Session, kind: str, entity_id: str) -> tuple[str, str] | None:
+    row = db.execute(
+        text("SELECT title, body FROM search_index WHERE entity_id = :i AND kind = :k"),
+        {"i": entity_id, "k": kind},
+    ).first()
+    return tuple(row) if row else None
 
 
 def words_in(raw: str, most: int | None = 32) -> list[str]:

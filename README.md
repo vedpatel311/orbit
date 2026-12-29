@@ -77,6 +77,9 @@ a time that was missed is made up for once, or skipped, as you choose.
 **Living pages** have a part that an agent rewrites on a schedule or when you ask. What you write
 yourself stays, also inside that part, and the last refresh can be undone.
 
+**Databases** are lists with the columns you choose, shown as a table, board, list or calendar, with
+filters and sorting. Import and export CSV, or describe one in words and look it over before it is made.
+
 Orbit opens a link in the inbox only when you press *Read this page*.
 
 Search can also find notes that say the same thing in other words. Run `./scripts/setup.sh --ai`

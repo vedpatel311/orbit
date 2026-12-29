@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowUp,
   CalendarDays,
+  Rows3,
   CircleCheck,
   FileText,
   Folders,
@@ -279,6 +280,7 @@ const KIND_ICONS = {
   task: CircleCheck,
   project: Folders,
   event: CalendarDays,
+  record: Rows3,
   agenda: CircleCheck,
 }
 

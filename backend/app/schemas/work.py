@@ -255,8 +255,11 @@ class ImportResult(BaseModel):
     skipped: int
 
 
+TrashKind = Literal["task", "project", "event", "database", "record"]
+
+
 class TrashItem(BaseModel):
-    kind: Literal["task", "project", "event"]
+    kind: TrashKind
     id: str
     title: str
     deleted_at: AwareDatetime

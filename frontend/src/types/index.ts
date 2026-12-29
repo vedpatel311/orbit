@@ -147,7 +147,7 @@ export type Occurrence = CalendarEvent & { occurrence: string }
 export type EventInput = Partial<Omit<CalendarEvent, 'id'>>
 
 export type TrashItem = {
-  kind: 'task' | 'project' | 'event'
+  kind: 'task' | 'project' | 'event' | 'database' | 'record'
   id: string
   title: string
   deleted_at: string
@@ -377,4 +377,63 @@ export type Living = LivingInput & {
   shown_run_id: string | null
   sources: number
   page_version: number
+}
+
+export type PropertyType =
+  | 'text'
+  | 'number'
+  | 'date'
+  | 'checkbox'
+  | 'select'
+  | 'multi_select'
+  | 'status'
+  | 'url'
+  | 'email'
+  | 'relation'
+export type PropertyOption = { id: string; name: string; color: ProjectColor }
+export type Property = {
+  id: string
+  name: string
+  type: PropertyType
+  options: PropertyOption[]
+  /** For a relation: "pages", or the id of a database. */
+  target: string | null
+}
+export type FilterTest = 'contains' | 'is' | 'is_not' | 'empty' | 'not_empty' | 'more' | 'less'
+export type ViewFilter = { by: string; test: FilterTest; value: string | number | boolean | null }
+export type DatabaseView = {
+  id: string
+  name: string
+  kind: 'table' | 'board' | 'list' | 'calendar'
+  group_by: string | null
+  date_by: string | null
+  sorts: { by: string; descending: boolean }[]
+  filters: ViewFilter[]
+  hidden: string[]
+}
+export type PropertyValue = string | number | boolean | string[]
+export type DatabaseDesign = {
+  name: string
+  title_name: string
+  properties: Property[]
+  views: DatabaseView[]
+}
+export type DatabaseRecord = {
+  id: string
+  database_id: string
+  title: string
+  values: Record<string, PropertyValue>
+  created_at: string
+  updated_at: string
+}
+export type Database = DatabaseDesign & {
+  id: string
+  records: DatabaseRecord[]
+  linked: Record<string, string>
+}
+export type DatabaseSummary = { id: string; name: string; records: number; updated_at: string }
+export type RecordChange = {
+  title?: string
+  values?: Record<string, PropertyValue | null>
+  before_id?: string
 }

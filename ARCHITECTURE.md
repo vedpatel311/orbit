@@ -66,3 +66,9 @@ A backup is made automatically before any migration of existing data.
 - Upgrades run with link enforcement off, as SQLite advises for rebuilding tables, and are rolled back
   if they would break a link.
 
+## Databases
+
+`services/databases.py`: columns and views are data (JSON) in one row, records keep their values by
+column id. Every value is checked against its column on the way in. A design from the model is only a list
+of known column types, never code. Filtering and sorting happen in the browser (`databases/logic.ts`).
+

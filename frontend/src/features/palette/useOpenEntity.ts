@@ -12,6 +12,10 @@ export function useOpenEntity() {
     if (kind === 'page') return navigate(`/pages/${id}`)
     if (kind === 'project') return navigate(`/projects/${id}`)
     if (kind === 'task') return openTask(id)
+    if (kind === 'record') {
+      const record = await api.record(id).catch(() => null)
+      return navigate(record ? `/databases/${record.database_id}?record=${id}` : '/databases')
+    }
     if (kind === 'web') return void window.open(id, '_blank', 'noopener,noreferrer')
     if (kind === 'agenda') return navigate('/tasks')
     const event = await api.event(id).catch(() => null)

@@ -15,6 +15,8 @@ import {
   Settings,
   Sun,
   Trash2,
+  Rows3,
+  Table2,
   Waypoints,
   Zap,
   type LucideIcon,
@@ -110,6 +112,12 @@ function Palette({ close }: { close: () => void }) {
       run: () => navigate('/calendar'),
     },
     { label: 'Go to Agents', words: 'ai run', icon: Bot, run: () => navigate('/agents') },
+    {
+      label: 'Go to Databases',
+      words: 'table csv records',
+      icon: Table2,
+      run: () => navigate('/databases'),
+    },
     {
       label: 'Go to Automations',
       words: 'schedule trigger',
@@ -270,6 +278,7 @@ const HIT_ICONS: Record<string, LucideIcon> = {
   task: CircleCheck,
   project: Folders,
   event: CalendarDays,
+  record: Rows3,
 }
 
 function HitIcon({ hit, icon }: { hit: SearchHit; icon: string | null }) {

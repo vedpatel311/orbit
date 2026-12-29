@@ -11,6 +11,8 @@ import { RunPage } from '@/features/agents/RunPage'
 import { AssistantPage } from '@/features/assistant/AssistantPage'
 import { AutomationsPage } from '@/features/automations/AutomationsPage'
 import { CalendarPage } from '@/features/calendar/CalendarPage'
+import { DatabasePage } from '@/features/databases/DatabasePage'
+import { DatabasesPage } from '@/features/databases/DatabasesPage'
 import { HomePage } from '@/features/home/HomePage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { KnowledgePage } from '@/features/knowledge/KnowledgePage'
@@ -45,6 +47,8 @@ const router = createBrowserRouter([
       { path: '/projects/:projectId', element: <ProjectPage /> },
       { path: '/calendar', element: <CalendarPage /> },
       { path: '/knowledge', element: <KnowledgePage /> },
+      { path: '/databases', element: <DatabasesPage /> },
+      { path: '/databases/:databaseId', element: <DatabasePage /> },
       { path: '/agents', element: <AgentsPage /> },
       { path: '/agents/runs/:runId', element: <RunPage /> },
       { path: '/automations', element: <AutomationsPage /> },

@@ -37,9 +37,11 @@ from app.schemas.work import (
     TaskOut,
     TaskUpdate,
     TrashItem,
+    TrashKind,
 )
 from app.services import (
     activity,
+    databases,
     events,
     planning,
     projects,
@@ -249,10 +251,17 @@ def list_trash(db: Db):
 
 
 @other_api.post("/trash/{kind}/{entity_id}/restore", status_code=204, tags=["trash"])
-def restore_item(kind: Literal["task", "project", "event"], entity_id: str, db: Db):
-    {"task": tasks, "project": projects, "event": events}[kind].restore(db, entity_id)
+def restore_item(kind: TrashKind, entity_id: str, db: Db):
+    restore = {
+        "task": tasks.restore,
+        "project": projects.restore,
+        "event": events.restore,
+        "database": databases.restore,
+        "record": databases.restore_record,
+    }
+    restore[kind](db, entity_id)
 
 
 @other_api.delete("/trash/{kind}/{entity_id}", status_code=204, tags=["trash"])
-def delete_item(kind: Literal["task", "project", "event"], entity_id: str, db: Db):
+def delete_item(kind: TrashKind, entity_id: str, db: Db):
     trash.delete_forever(db, kind, entity_id)

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CircleCheck, Folders } from 'lucide-react'
+import { CalendarDays, CircleCheck, Folders, Rows3, Table2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { PageIcon } from '@/components/PageIcon'
@@ -11,7 +11,13 @@ import type { TrashItem } from '@/types'
 import { pageTitle, timeAgo } from '@/utils'
 
 type Row = Omit<TrashItem, 'kind'> & { kind: TrashItem['kind'] | 'page'; icon?: string | null }
-const ICONS = { task: CircleCheck, project: Folders, event: CalendarDays }
+const ICONS = {
+  task: CircleCheck,
+  project: Folders,
+  event: CalendarDays,
+  database: Table2,
+  record: Rows3,
+}
 
 export function TrashPage() {
   const pages = useQuery({ queryKey: ['trash'], queryFn: api.trash })
@@ -83,7 +89,9 @@ export function TrashPage() {
         description={
           doomed?.kind === 'page'
             ? "The page, the pages trashed with it and their version history will be erased. This can't be undone."
-            : "This can't be undone."
+            : doomed?.kind === 'database'
+              ? "All of its records will be erased. This can't be undone."
+              : "This can't be undone."
         }
       >
         <div className="flex justify-end gap-2">
