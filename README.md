@@ -28,6 +28,9 @@ docker compose up --build
 
 Then open http://localhost:8765. Your data stays in a Docker volume called `orbit-data`.
 
+**Updating:** `./scripts/stop.sh`, `git pull`, `./scripts/setup.sh`, `./scripts/start.sh`. A backup is
+made before the database changes.
+
 Either way you start with an empty workspace. Everything is installed inside the folder you cloned;
 to remove Orbit, delete that folder and the data folder described below.
 
@@ -37,6 +40,7 @@ to remove Orbit, delete that folder and the data folder described below.
 | `scripts/health.sh` | Says whether Orbit is running |
 | `scripts/backup.sh` | Saves a verified backup |
 | `scripts/restore.sh <file>` | Restores a backup (stop Orbit first). Replaced data is kept aside |
+| `scripts/login.sh on` | Starts Orbit when you log in to your Mac. Off unless you run this; `off` undoes it |
 | `scripts/dev.sh` | Development servers, using a separate data folder |
 
 **In the Dock:** open Orbit in Chrome and choose *Install Orbit* at the right of the address bar,
@@ -102,7 +106,11 @@ Orbit only talks to model servers on this computer, so your notes never leave it
 Everything is in `~/Library/Application Support/Orbit/` on a Mac and `~/.local/share/orbit/` on
 Linux: `orbit.db`, `uploads/`, `backups/` and
 `logs/`. Updating or reinstalling Orbit never touches it. To move to another Mac, copy a backup
-over and restore it there. Single pages export as Markdown or JSON from the page's menu.
+over and restore it there.
+
+Orbit saves a backup every day while it runs. *Settings* changes that to weekly or off. The last seven
+are kept, and one a week for four weeks; backups you make yourself are never deleted. They are on the same
+disk as your data, so copy one elsewhere now and then. Single pages export as Markdown or JSON from the page's menu.
 
 Orbit only accepts connections from this computer and sends no usage data.
 
@@ -125,3 +133,5 @@ cd frontend && npm run build && npx playwright test       # browser tests, with 
 ```
 
 [evaluations/](evaluations/search_results.md) measures how well search finds things, and how to repeat it.
+[Speed](evaluations/speed_results.md) is measured with 5,000 pages and 5,000 tasks. The browser tests also
+check every screen for accessibility, in light and dark.

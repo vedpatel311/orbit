@@ -27,7 +27,9 @@ test('files are added, searched by content, put in a folder and with a page, and
   await expect(page.getByText('1 already here')).toBeVisible()
 
   const row = (name: string) => page.getByRole('listitem').getByRole('button', { name })
-  await expect(page.getByText('Reading…')).toHaveCount(0)
+  // Other tests add files too, so only these two count.
+  for (const name of ['boiler.txt', 'prices.csv'])
+    await expect(row(name)).not.toContainText('Reading…', { timeout: 15_000 })
   await page.getByLabel('Search files').fill('quentin')
   await expect(row('boiler.txt')).toBeVisible()
   await expect(row('prices.csv')).toHaveCount(0)

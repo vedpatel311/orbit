@@ -38,4 +38,9 @@ fi
 echo "Building the interface…"
 (cd "$ROOT/frontend" && npm run build --silent >/dev/null)
 
-echo "Orbit is ready. Start it with ./scripts/start.sh"
+if orbit_pid >/dev/null; then
+  echo "Orbit is ready. It is still running the version from before: restart it with"
+  echo "./scripts/stop.sh and then ./scripts/start.sh"
+else
+  echo "Orbit is ready. Start it with ./scripts/start.sh"
+fi

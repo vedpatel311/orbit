@@ -38,18 +38,26 @@ brings back exactly that set. Tables for later modules arrive with those modules
 ## Security boundaries
 
 - Listens on 127.0.0.1. `LocalGuard` checks Host (DNS rebinding), Origin, `Sec-Fetch-Site`, and
-  requires a custom header on writes (CSRF). No CORS headers are ever sent.
+  requires a custom header on writes (CSRF). No CORS headers are ever sent. Another site, or another
+  program on localhost, can't read the API through the browser either.
 - A strict CSP; page content is structured JSON rendered by React, and unsafe link schemes are
   removed when saving.
 - Uploads: allowed types only, checked against file signatures, size-limited, stored by hash. User
   file names never become paths. SVG and other active types are download-only.
-- Errors and logs don't include submitted content.
+- Errors and logs don't include submitted content; database errors are logged without their values.
 
 ## Backups
 
 A zip with an online SQLite snapshot, every referenced upload and a manifest of checksums. Each one
 is verified right after writing. Restoring verifies again, then swaps folders and keeps the old data.
 A backup is made automatically before any migration of existing data.
+`services/backup_schedule.py` makes the regular ones and deletes only old ones it made itself.
+
+## Speed
+
+`search_rows` maps each item to its row in the search index, because FTS5 can only find a row by its number
+or by words. `Database.tune` lets SQLite look at the data once an hour; without that it picks slow indexes
+once there are thousands of tasks. `evaluations/speed_eval.py` measures the common requests.
 
 ## Agents, automations and living pages
 

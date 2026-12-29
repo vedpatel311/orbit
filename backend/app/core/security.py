@@ -33,7 +33,7 @@ class LocalGuard:
             await self.app(scope, receive, send)
             return
         headers = {k.decode("latin-1"): v.decode("latin-1") for k, v in scope["headers"]}
-        problem = self._check(scope["method"], headers)
+        problem = self._check(scope["method"], scope["path"], headers)
         if problem:
             await error_response(403, "forbidden", problem)(scope, receive, send)
             return
@@ -46,10 +46,8 @@ class LocalGuard:
                     b"referrer-policy": b"same-origin",
                     b"x-frame-options": b"SAMEORIGIN",
                     b"content-security-policy": CSP.encode(),
+                    b"cross-origin-resource-policy": b"same-origin",
                 }
-                # Interactive API docs load assets from a CDN, so they opt out of the CSP.
-                if scope["path"] == "/api/docs":
-                    extra.pop(b"content-security-policy")
                 message["headers"] = [
                     *message["headers"],
                     *((k, v) for k, v in extra.items() if k not in existing),
@@ -58,15 +56,17 @@ class LocalGuard:
 
         await self.app(scope, receive, send_with_headers)
 
-    def _check(self, method: str, headers: dict[str, str]) -> str | None:
+    def _check(self, method: str, path: str, headers: dict[str, str]) -> str | None:
         if headers.get("host", "") not in self.allowed_hosts:
             return "This host is not allowed."
         origin = headers.get("origin")
         if origin and urlsplit(origin).netloc not in self.allowed_hosts:
             return "This origin is not allowed."
-        if method not in SAFE_METHODS:
-            if headers.get("sec-fetch-site") in ("cross-site", "same-site"):
-                return "Cross-site requests are not allowed."
-            if CLIENT_HEADER not in headers:
-                return f"Missing {CLIENT_HEADER} header."
+        # Other programs on localhost count as the same site, but they aren't Orbit.
+        elsewhere = headers.get("sec-fetch-site") in ("cross-site", "same-site")
+        opened = headers.get("sec-fetch-mode") == "navigate"
+        if elsewhere and path.startswith("/api/") and not (opened and method in SAFE_METHODS):
+            return "Cross-site requests are not allowed."
+        if method not in SAFE_METHODS and CLIENT_HEADER not in headers:
+            return f"Missing {CLIENT_HEADER} header."
         return None

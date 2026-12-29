@@ -53,7 +53,10 @@ class TimestampMixin:
 
 
 def make_engine(db_path: Path) -> Engine:
-    engine = create_engine(f"sqlite:///{db_path}", connect_args={"timeout": 10})
+    # Errors are logged, and what the user wrote doesn't belong in a log.
+    engine = create_engine(
+        f"sqlite:///{db_path}", connect_args={"timeout": 10}, hide_parameters=True
+    )
 
     @event.listens_for(engine, "connect")
     def on_connect(dbapi_conn, _record):
