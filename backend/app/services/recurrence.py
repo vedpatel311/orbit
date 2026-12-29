@@ -1,6 +1,6 @@
 """A deliberately small subset of iCalendar RRULEs, shared by tasks and events."""
 
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from dateutil.rrule import rrule, rrulestr
 
@@ -45,6 +45,14 @@ def between(rule: str, start: datetime, after: datetime, before: datetime) -> li
             break
         found.append(occurrence)
     return found
+
+
+def next_time(rule: str | None, first: str, clock: str, after: datetime) -> datetime | None:
+    """The next moment, always at the same time on the wall clock. No rule means only once."""
+    start = datetime.combine(date.fromisoformat(first), time.fromisoformat(clock))
+    local = after.astimezone().replace(tzinfo=None)
+    found = parse(rule, start).after(local) if rule else (start if start > local else None)
+    return found.astimezone(UTC) if found else None
 
 
 def next_date(rule: str, current: date, today: date) -> date | None:

@@ -16,6 +16,14 @@ export const DOES: Record<Action['kind'], string> = {
   backup: 'Back up Orbit',
 }
 
+/** How often something can be set to happen. */
+export const REPEAT_CHOICES = [
+  'FREQ=DAILY',
+  'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
+  ...['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].map((d) => `FREQ=WEEKLY;BYDAY=${d}`),
+  'FREQ=MONTHLY;BYMONTHDAY=1',
+]
+
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
 
 /** A repeat rule in words: "every Friday". */

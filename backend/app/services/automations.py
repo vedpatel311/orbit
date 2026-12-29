@@ -6,7 +6,7 @@
 """
 
 import logging
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -90,19 +90,10 @@ def _prepare(db: Session, automation: Automation) -> None:
 
 
 def _next(automation: Automation, after: datetime) -> datetime | None:
-    """The next time on the wall clock, whatever summer time does in between."""
     trigger = automation.trigger
     if trigger["kind"] != "schedule":
         return None
-    start = datetime.combine(
-        date.fromisoformat(trigger["from"]), time.fromisoformat(trigger["time"])
-    )
-    local = after.astimezone().replace(tzinfo=None)
-    if trigger["repeat"] is None:
-        found = start if start > local else None
-    else:
-        found = recurrence.parse(trigger["repeat"], start).after(local)
-    return found.astimezone(UTC) if found else None
+    return recurrence.next_time(trigger["repeat"], trigger["from"], trigger["time"], after)
 
 
 # --- Trying it out -----------------------------------------------------------

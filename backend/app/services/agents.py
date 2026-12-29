@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, create_model
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.ai.provider import ModelUnavailable, Provider, complete_as
+from app.ai.provider import BadAnswer, ModelUnavailable, Provider, complete_as
 from app.ai.runtime import AiRuntime
 from app.core.db import utcnow
 from app.core.errors import Conflict, Invalid, NotFound, OrbitError
@@ -129,7 +129,12 @@ def delete(db: Session, agent_id: str) -> None:
 
 
 def start(
-    db: Session, agent_id: str, task: str = "", page_id: str | None = None, commit: bool = True
+    db: Session,
+    agent_id: str,
+    task: str = "",
+    page_id: str | None = None,
+    into_page_id: str | None = None,
+    commit: bool = True,
 ) -> AgentRun:
     agent = get(db, agent_id)
     if page_id:
@@ -140,11 +145,12 @@ def start(
         AgentRun.agent_id == agent_id,
         AgentRun.status.in_(ACTIVE),
         AgentRun.task == task.strip(),
-        AgentRun.page_id.is_(page_id) if page_id is None else AgentRun.page_id == page_id,
+        AgentRun.page_id.is_not_distinct_from(page_id),
+        AgentRun.into_page_id.is_not_distinct_from(into_page_id),
     )
     if db.scalar(same):
         raise Conflict("This agent is already working on that.")
-    run = AgentRun(agent_id=agent_id, task=task.strip(), page_id=page_id)
+    run = AgentRun(agent_id=agent_id, task=task.strip(), page_id=page_id, into_page_id=into_page_id)
     db.add(run)
     old = select(AgentRun.id).where(AgentRun.agent_id == agent_id, AgentRun.status.not_in(ACTIVE))
     for run_id in db.scalars(old.order_by(AgentRun.created_at.desc()).offset(KEEP_RUNS)):
@@ -272,6 +278,7 @@ class _Run:
             # About three characters to a token, and half of the context for sources.
             budget=settings.context_tokens * 3 // 2,
             seen=dict(agent.seen),
+            skip=run.into_page_id,
         )
         if about:
             self.ctx.add("page", *about)
@@ -287,8 +294,16 @@ class _Run:
             return
         result = self.write(provider)
         ideas = []
-        if self.agent.suggest_tasks:
-            ideas = self.propose(provider, result)
+        # A living page shows only the text.
+        if self.agent.suggest_tasks and not self.ctx.skip:
+            try:
+                ideas = self.propose(provider, result)
+            except BadAnswer:
+                # What it wrote is worth keeping without them.
+                said = "The model's proposals couldn't be read, so there are none"
+                failed = {"tool": "Proposing tasks", "input": "", "said": said, "ok": False}
+                self.steps.append(failed)
+                self.store(steps=list(self.steps))
             # What the user has already isn't news.
             ideas = [
                 {**i, "due_date": i["due_date"] and i["due_date"].isoformat(), "status": "open"}
@@ -443,18 +458,18 @@ class _Run:
             db.commit()
 
     def finish(self, result: str, ideas: list[dict]) -> None:
-        cited = {int(n) for n in re.findall(r"\[(\d+)\]", result)}
         sources = self.sources()
         with self.ai.database.write_session() as db:
             causes.quiet(db)
             run = db.get(AgentRun, self.run_id)
             if run is None or run.status != "running":
                 raise Stopped
-            if self.agent.output == "page" and self.ctx.sources:
-                used = [s for s in sources if s["number"] in cited]
+            if self.agent.output == "page" and self.ctx.sources and not run.into_page_id:
                 title = run.task or f"{utcnow().astimezone():%d %B %Y}"
                 title = f"{self.agent.name}: {title}"[:120]
-                page = pages.create(db, title=title, content=_as_page(result, used), commit=False)
+                page = pages.create(
+                    db, title=title, content=_as_page(result, sources), commit=False
+                )
                 run.result_page_id = page.id
             run.status, run.result, run.ideas = "done", result, ideas
             run.sources = sources
@@ -475,9 +490,16 @@ class _Run:
 NEEDS_WORDS = ("search_workspace", "read_page", "read_link")
 
 
+def as_page(run: AgentRun) -> list[dict]:
+    return _as_page(run.result, run.sources)
+
+
 def _as_page(result: str, sources: list[dict]) -> list[dict]:
+    cited = {int(n) for n in re.findall(r"\[(\d+)\]", result)}
     lines = []
     for s in sources:
+        if s["number"] not in cited:
+            continue
         title = re.sub(r"([\[\]\\])", r"\\\1", s["title"])
         where = {"page": f"/pages/{s['entity_id']}", "web": s["entity_id"]}.get(s["kind"])
         lines.append(f"{s['number']}. " + (f"[{title}]({where})" if where else title))

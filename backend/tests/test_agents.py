@@ -219,3 +219,10 @@ def test_a_plan_is_shown_as_computed_with_overlaps(client, ai):
     assert run["result"].startswith("Quiet days.\n\n## ")
     assert "Lunch (overlaps Call)" in run["result"] and "Call (overlaps Lunch)" in run["result"]
     assert "Dinner\n" in run["result"]
+
+
+def test_unusable_proposals_do_not_cost_the_text(client, ai, make_page):
+    make_page("Diary", "Planted tulips")
+    run, _ = go(client, ai, by_name(client, "Weekly review"), "Tulips [1].", "not json", "nor this")
+    assert run["status"] == "done" and run["result"] == "Tulips [1]." and run["ideas"] == []
+    assert not run["steps"][-1]["ok"]

@@ -124,6 +124,13 @@ export const api = {
   automationRuns: () => request<T.AutomationRun[]>('/automation-runs'),
   cancelAutomationRun: (id: string) =>
     request<T.AutomationRun>(`/automation-runs/${id}/cancel`, { method: 'POST' }),
+  living: (id: string) => request<T.Living | null>(`/pages/${id}/living`),
+  setLiving: (id: string, body: T.LivingInput) =>
+    request<T.Living>(`/pages/${id}/living`, { method: 'PUT', body }),
+  stopLiving: (id: string) => request<void>(`/pages/${id}/living`, { method: 'DELETE' }),
+  refreshLiving: (id: string) =>
+    request<T.Living>(`/pages/${id}/living/refresh`, { method: 'POST' }),
+  undoLiving: (id: string) => request<T.Living>(`/pages/${id}/living/undo`, { method: 'POST' }),
   graph: () => request<T.Graph>('/graph'),
   connections: (id: string) => request<T.Connections>(`/pages/${id}/connections`),
   setPageTags: (id: string, tags: string[]) =>

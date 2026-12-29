@@ -47,6 +47,8 @@ class AgentRun(IdMixin, TimestampMixin, Base):
     # Tasks it proposes. The user adds or dismisses each.
     ideas: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     result_page_id: Mapped[str | None] = mapped_column(ForeignKey("pages.id", ondelete="SET NULL"))
+    # A living page takes the result itself and isn't read as a source for its own text.
+    into_page_id: Mapped[str | None] = mapped_column(ForeignKey("pages.id", ondelete="SET NULL"))
     problem: Mapped[str | None] = mapped_column(Text)
     model: Mapped[str | None] = mapped_column(String(200))
     started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)

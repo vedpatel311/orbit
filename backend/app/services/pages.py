@@ -173,13 +173,23 @@ def get_revision(db: Session, page_id: str, revision_id: str) -> PageRevision:
     return revision
 
 
+def replace(
+    db: Session, page: Page, content: list[Any], reason: str, title: str | None = None
+) -> PageRevision:
+    """Puts other content in a page and keeps what was there. The caller commits."""
+    before = snapshot(db, page, reason)
+    page.content = content
+    page.title = page.title if title is None else title
+    page.version += 1
+    _sync_derived(db, page)
+    db.flush()
+    return before
+
+
 def restore_revision(db: Session, page_id: str, revision_id: str) -> Page:
     page = get(db, page_id)
     revision = get_revision(db, page_id, revision_id)
-    snapshot(db, page, "before_restore")
-    page.title, page.content = revision.title, revision.content
-    page.version += 1
-    _sync_derived(db, page)
+    replace(db, page, revision.content, "before_restore", revision.title)
     db.commit()
     return page
 

@@ -95,6 +95,7 @@ export function MoveDialog({ page, onClose }: { page: PageSummary; onClose: () =
 
 const REASONS: Record<string, string> = {
   autosave: 'Edited',
+  living: 'Before a refresh',
   before_restore: 'Before a restore',
   conflict: 'Replaced after a conflict',
 }

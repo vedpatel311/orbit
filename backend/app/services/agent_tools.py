@@ -39,8 +39,12 @@ class Context:
     sources: list[dict] = field(default_factory=list)
     # Shown below what the model writes, word for word, since a small model leaves things out.
     exact: str = ""
+    # A page that isn't to be read: the one the result goes into.
+    skip: str | None = None
 
     def add(self, kind: str, entity_id: str, title: str, text: str) -> bool:
+        if entity_id == self.skip:
+            return False
         if not text.strip() or any(
             (s["kind"], s["entity_id"], s["text"]) == (kind, entity_id, text) for s in self.sources
         ):

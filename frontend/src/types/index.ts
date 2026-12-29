@@ -359,3 +359,22 @@ export type AutomationRun = {
   created_at: string
   ended_at: string | null
 }
+
+export type LivingInput = {
+  agent_id: string
+  task: string
+  repeat: string | null
+  time: string
+  paused: boolean
+}
+export type Living = LivingInput & {
+  agent: string
+  next_run_at: string | null
+  refreshing: boolean
+  refreshed_at: string | null
+  problem: string | null
+  can_undo: boolean
+  shown_run_id: string | null
+  sources: number
+  page_version: number
+}

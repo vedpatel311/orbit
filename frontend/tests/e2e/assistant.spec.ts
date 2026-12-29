@@ -149,3 +149,48 @@ test('tasks found in a page are added only when accepted', async ({ page }) => {
   await page.goto('/tasks')
   await expect(page.getByText('Feed the ferrets')).toBeVisible()
 })
+
+test('a living page rewrites its own part and leaves the rest alone', async ({ page }) => {
+  hold = false
+  await useFakeModel(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New page' }).first().click()
+  await page.getByLabel('Page title').fill('What is going on')
+  const editor = page.locator('.bn-editor')
+  await editor.click()
+  await page.keyboard.type('My own line')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Page actions' }).click()
+  await page.getByRole('menuitem', { name: 'Keep up to date' }).click()
+  await page.getByLabel('Agent').selectOption('Weekly review')
+  await page.getByLabel('How often').selectOption('only when I refresh it')
+  await page.getByRole('button', { name: 'Write it now' }).click()
+
+  // The open page takes the new text over by itself.
+  const written = editor.getByText('The passport is in')
+  await expect(written).toHaveCount(1, { timeout: 15_000 })
+  await expect(editor).toContainText('My own line')
+  await expect(editor.getByRole('heading', { name: 'Sources' })).toHaveCount(1)
+
+  // The editor saves the whole page again, and Orbit still knows its own part afterwards.
+  await editor.getByText('My own line').click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(', longer')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  const bar = page.getByRole('region', { name: 'Living page' })
+  await bar.getByRole('button', { name: 'Refresh' }).click()
+  await expect(bar.getByText('refreshing now')).toBeVisible()
+  await expect(bar.getByText('refreshing now')).toHaveCount(0, { timeout: 15_000 })
+  await expect(written).toHaveCount(1)
+  await expect(editor.getByRole('heading', { name: 'Sources' })).toHaveCount(1)
+  await expect(editor).toContainText('My own line, longer')
+
+  await bar.getByRole('button', { name: 'Living page actions' }).click()
+  await page.getByRole('menuitem', { name: 'Undo the last refresh' }).click()
+  await expect(written).toHaveCount(1)
+  await bar.getByRole('button', { name: 'Living page actions' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Undo the last refresh' })).toHaveCount(0)
+  await page.getByRole('menuitem', { name: 'Stop keeping it up to date' }).click()
+  await expect(bar).toHaveCount(0)
+  await expect(editor).toContainText('My own line, longer')
+})

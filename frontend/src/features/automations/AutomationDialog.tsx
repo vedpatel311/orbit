@@ -10,7 +10,7 @@ import { cx } from '@/utils'
 import { today } from '@/utils/dates'
 
 import { useAutomationActions } from './useAutomations'
-import { DOES, repeatWords, sentence, STARTS } from './words'
+import { DOES, REPEAT_CHOICES, repeatWords, sentence, STARTS } from './words'
 
 export const BLANK: AutomationInput = {
   name: '',
@@ -20,13 +20,6 @@ export const BLANK: AutomationInput = {
   actions: [{ kind: 'task', title: '', due_in_days: 0, project_id: null }],
   missed: 'run',
 }
-
-const RULES = [
-  'FREQ=DAILY',
-  'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
-  ...['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].map((d) => `FREQ=WEEKLY;BYDAY=${d}`),
-  'FREQ=MONTHLY;BYMONTHDAY=1',
-]
 
 export function AutomationDialog({
   id,
@@ -102,7 +95,7 @@ export function AutomationDialog({
           <legend className="mb-1 font-medium">When</legend>
           <div className="flex flex-wrap items-center gap-2">
             <Select
-              className={inputClass}
+              className={cx(inputClass, 'ml-0')}
               aria-label="What starts it"
               value={trigger.kind}
               onChange={(e) => {
@@ -122,7 +115,7 @@ export function AutomationDialog({
             {trigger.kind === 'schedule' && (
               <>
                 <Select
-                  className={inputClass}
+                  className={cx(inputClass, 'ml-0')}
                   aria-label="Which days"
                   value={trigger.repeat ?? ''}
                   onChange={(e) =>
@@ -135,13 +128,13 @@ export function AutomationDialog({
                     })
                   }
                 >
-                  {[...new Set([...RULES, ...(trigger.repeat ? [trigger.repeat] : [])])].map(
-                    (rule) => (
-                      <option key={rule} value={rule}>
-                        {repeatWords(rule)}
-                      </option>
-                    ),
-                  )}
+                  {[
+                    ...new Set([...REPEAT_CHOICES, ...(trigger.repeat ? [trigger.repeat] : [])]),
+                  ].map((rule) => (
+                    <option key={rule} value={rule}>
+                      {repeatWords(rule)}
+                    </option>
+                  ))}
                   <option value="">once</option>
                 </Select>
                 {!trigger.repeat && (
@@ -185,7 +178,7 @@ export function AutomationDialog({
               {conditions.map((condition, n) => (
                 <div key={n} className="flex items-center gap-2">
                   <Select
-                    className={inputClass}
+                    className={cx(inputClass, 'ml-0')}
                     aria-label={`Condition ${n + 1}`}
                     value={condition.field}
                     onChange={(e) =>
@@ -205,7 +198,7 @@ export function AutomationDialog({
                   </Select>
                   {condition.field === 'project' ? (
                     <Select
-                      className={inputClass}
+                      className={cx(inputClass, 'ml-0')}
                       aria-label={`Project of condition ${n + 1}`}
                       value={condition.value}
                       onChange={(e) => setCondition(n, { ...condition, value: e.target.value })}
@@ -250,7 +243,7 @@ export function AutomationDialog({
             <div key={n} className="space-y-2 rounded-lg p-3 shadow-lift">
               <div className="flex items-center gap-2">
                 <Select
-                  className={inputClass}
+                  className={cx(inputClass, 'ml-0')}
                   aria-label={`Action ${n + 1}`}
                   value={action.kind}
                   onChange={(e) => setAction(n, blankAction(e.target.value as Action['kind']))}
@@ -263,7 +256,7 @@ export function AutomationDialog({
                 </Select>
                 {action.kind === 'agent' && (
                   <Select
-                    className={inputClass}
+                    className={cx(inputClass, 'ml-0')}
                     aria-label={`Agent of action ${n + 1}`}
                     value={action.agent_id}
                     onChange={(e) => setAction(n, { ...action, agent_id: e.target.value })}
@@ -277,7 +270,7 @@ export function AutomationDialog({
                 )}
                 {action.kind === 'task' && (
                   <Select
-                    className={inputClass}
+                    className={cx(inputClass, 'ml-0')}
                     aria-label={`Due date of action ${n + 1}`}
                     value={action.due_in_days ?? ''}
                     onChange={(e) =>

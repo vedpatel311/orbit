@@ -11,13 +11,14 @@ from app.ai.runtime import AiRuntime
 from app.api import agents as agents_api
 from app.api import ai, connections, inbox, pages, system, work
 from app.api import automations as automations_api
+from app.api import living as living_api
 from app.core.config import Config, get_config
 from app.core.db import Database
 from app.core.errors import error_response, install_error_handlers
 from app.core.migrate import upgrade
 from app.core.security import LocalGuard
 from app.core.worker import Worker
-from app.services import agents, automations, inbox_reader
+from app.services import agents, automations, inbox_reader, living
 
 log = logging.getLogger("orbit")
 
@@ -44,7 +45,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         worker = Worker([app.state.ai.index_step, lambda: inbox_reader.step(app.state.ai, config)])
         # Apart from the other work, because a run can take minutes.
         runner = Worker([lambda: agents.step(app.state.ai, runner.closing)], idle=1)
-        clock = Worker([lambda: automations.step(app.state.database, config)], idle=1)
+        clock = Worker(
+            [
+                lambda: automations.step(app.state.database, config),
+                lambda: living.step(app.state.database),
+            ],
+            idle=1,
+        )
         with app.state.database.write_session() as db:
             agents.seed(db)
             agents.recover(db)
@@ -87,6 +94,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         agents_api.router,
         agents_api.runs_api,
         automations_api.router,
+        living_api.router,
         automations_api.runs_api,
     ):
         api.include_router(router)

@@ -52,6 +52,11 @@ export class PageSaver {
     }
   }
 
+  /** Whether the server has something newer and nothing here would be lost by loading it. */
+  canTakeOver(version: number) {
+    return version > this.version && this.status === 'saved' && !this.unsaved()
+  }
+
   /** After a conflict: save this window's text over the other version, which is kept in history. */
   async overwrite(currentVersion: number) {
     this.version = currentVersion

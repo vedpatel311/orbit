@@ -74,6 +74,9 @@ something lands in the inbox. They can run an agent, add a task, make a page or 
 one in words and check it before switching it on. They run while Orbit runs and the computer is awake;
 a time that was missed is made up for once, or skipped, as you choose.
 
+**Living pages** have a part that an agent rewrites on a schedule or when you ask. What you write
+yourself stays, also inside that part, and the last refresh can be undone.
+
 Orbit opens a link in the inbox only when you press *Read this page*.
 
 Search can also find notes that say the same thing in other words. Run `./scripts/setup.sh --ai`

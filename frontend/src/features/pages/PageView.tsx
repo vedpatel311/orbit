@@ -7,6 +7,7 @@ import {
   History,
   ImagePlus,
   ListTodo,
+  RefreshCw,
   SmilePlus,
   Star,
   X,
@@ -29,6 +30,7 @@ import { TaskIdeas } from '@/features/tasks/TaskIdeas'
 import { useAiStatus } from '@/features/assistant/useAi'
 import { PageConnections, PageTags } from './Connections'
 import { HistoryDialog } from './PageDialogs'
+import { LivingBar, LivingDialog } from './LivingBar'
 import { PageMenu } from './PageTree'
 import { clearDraft, closingSaves, PageSaver, recoverDraft, type SaveStatus } from './saver'
 import { pathTo } from './tree'
@@ -82,6 +84,7 @@ function LoadedPage({ page: loaded }: { page: Page }) {
   const [cover, setCover] = useState(loaded.cover_file_id)
   const [showHistory, setShowHistory] = useState(false)
   const [giveAway, setGiveAway] = useState(false)
+  const [keepFresh, setKeepFresh] = useState(false)
   const [findTasks, setFindTasks] = useState(false)
   const model = useAiStatus().data?.settings.enabled ?? false
   const saver = useRef<PageSaver | null>(null)
@@ -211,6 +214,11 @@ function LoadedPage({ page: loaded }: { page: Page }) {
                         icon: Bot,
                         onSelect: () => void saver.current?.flush().then(() => setGiveAway(true)),
                       },
+                      {
+                        label: 'Keep up to date',
+                        icon: RefreshCw,
+                        onSelect: () => void saver.current?.flush().then(() => setKeepFresh(true)),
+                      },
                     ]
                   : []),
                 {
@@ -313,6 +321,14 @@ function LoadedPage({ page: loaded }: { page: Page }) {
             className="field-sizing-content w-full resize-none bg-transparent text-[32px] leading-tight font-bold tracking-[-0.025em] outline-none placeholder:text-faint/50"
           />
           <PageTags pageId={loaded.id} />
+          <LivingBar
+            pageId={loaded.id}
+            beforeChange={async () => saver.current?.flush()}
+            onVersion={(version) => {
+              if (saver.current?.canTakeOver(version)) void reload()
+            }}
+            onEdit={() => setKeepFresh(true)}
+          />
         </div>
         <div className={cx(column, 'orbit-editor pt-3 pb-10')}>
           <Suspense fallback={<p className="px-[54px] text-faint">Opening editor…</p>}>
@@ -327,6 +343,7 @@ function LoadedPage({ page: loaded }: { page: Page }) {
         </div>
         <PageConnections pageId={loaded.id} className={cx(column, 'px-[54px]')} />
       </div>
+      {keepFresh && <LivingDialog pageId={loaded.id} onClose={() => setKeepFresh(false)} />}
       {giveAway && <PageAgentDialog page={loaded.id} onClose={() => setGiveAway(false)} />}
       {findTasks && <TaskIdeas pageId={loaded.id} onClose={() => setFindTasks(false)} />}
       {showHistory && (

@@ -51,8 +51,18 @@ A zip with an online SQLite snapshot, every referenced upload and a manifest of 
 is verified right after writing. Restoring verifies again, then swaps folders and keeps the old data.
 A backup is made automatically before any migration of existing data.
 
-## Planned: AI and agents (Phases 3 and 4)
+## Agents, automations and living pages
 
-Ollama behind a provider interface; embeddings computed in process and stored in SQLite; background
-jobs that never hold the write lock during inference; agents as bounded loops over allowlisted,
-schema-validated tools, with approvals for changes. Fetched text is always data, never instructions.
+- **Agents** (`services/agents.py`) are bounded runs: they gather sources with a fixed set of tools that
+  only read, then write. Fetched text is always data, never instructions, and links can only be ones the
+  user wrote. Proposed tasks wait to be accepted. No tool runs commands or code.
+- **Automations** (`services/automations.py`, `causes.py`) note a cause in the same transaction as the
+  change that caused it. An action and the note that it is done are stored together, so a retry never
+  repeats one. What automations and agents make starts no automation.
+- **Living pages** (`services/living.py`) mark each block Orbit writes with a fingerprint of its text. A
+  block that no longer matches was changed by the user and is kept.
+- Two background workers do this work: one runs agents one at a time, the other keeps the clock. Neither
+  holds the write lock while the model works.
+- Upgrades run with link enforcement off, as SQLite advises for rebuilding tables, and are rolled back
+  if they would break a link.
+

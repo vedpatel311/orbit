@@ -18,6 +18,10 @@ class ModelUnavailable(OrbitError):
     code = "model_unavailable"
 
 
+class BadAnswer(ModelUnavailable):
+    """The model answered, but not in the form it was asked for."""
+
+
 class ModelInfo(BaseModel):
     name: str
     size: int | None = None
@@ -176,4 +180,4 @@ def complete_as[T: BaseModel](
             return shape.model_validate_json(reply)
         except ValidationError:
             continue
-    raise ModelUnavailable("The local model gave an answer Orbit couldn't use. Try again.")
+    raise BadAnswer("The local model gave an answer Orbit couldn't use. Try again.")

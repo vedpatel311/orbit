@@ -4,6 +4,7 @@ from app.models.automations import Automation, AutomationRun
 from app.models.core import File, Page, PageLink, PageRevision, Setting
 from app.models.inbox import InboxItem
 from app.models.links import Dismissal, PageConnection
+from app.models.living import LivingPage
 from app.models.work import (
     Activity,
     CalendarEvent,
@@ -34,6 +35,7 @@ __all__ = [
     "InboxItem",
     "IndexTask",
     "Milestone",
+    "LivingPage",
     "Page",
     "PageConnection",
     "PageLink",
