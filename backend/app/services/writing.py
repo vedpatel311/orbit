@@ -14,7 +14,8 @@ ACTIONS = {
     "facts, names, numbers or examples.",
     "shorten": "Make the text about half as long. Keep the most important facts, names and dates.",
     # No worked example here: small models copy it into the answer as if it were in the text.
-    "actions": 'List what still has to be done according to the text. Leave out what already happened. Start each line with "- [ ] ". '
+    "actions": "List what still has to be done according to the text. "
+    'Leave out what already happened. Start each line with "- [ ] ". '
     "Include names and dates only where the text gives them. If there is nothing to do, answer "
     "only: No action items.",
     "checklist": 'Turn the text into a checklist, one step a line. Start each line with "- [ ] ".',
