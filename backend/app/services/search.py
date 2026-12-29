@@ -123,6 +123,7 @@ def search(
     kinds: list[str] | None = None,
     limit: int = 20,
     index: SemanticIndex | None = None,
+    least: float = LEAST_SIMILAR,
 ) -> list[dict]:
     """Keyword and meaning combined. Without a model this is keyword search."""
     hits = {(h["kind"], h["entity_id"]): h for h in keyword_search(db, raw, kinds, CANDIDATES)}
@@ -131,7 +132,7 @@ def search(
         for n, (key, hit) in enumerate(hits.items())
     }
     if index and len(raw.strip()) > 2:
-        matches = index.nearest(db, raw, CANDIDATES, LEAST_SIMILAR, kinds)
+        matches = index.nearest(db, raw, CANDIDATES, least, kinds)
         best = {}
         for m in matches:
             best.setdefault((m.kind, m.entity_id), m)

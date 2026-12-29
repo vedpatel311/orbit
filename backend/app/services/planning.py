@@ -14,6 +14,8 @@ STEP = timedelta(minutes=15)
 DAYS_AHEAD = 14
 USUAL_MINUTES = 60
 MOST_TIMES = 4
+PLAN_DAYS = 5
+TASKS_A_DAY = 4
 
 
 def next_up(db: Session, today: date, limit: int = 10) -> list[dict]:
@@ -54,6 +56,52 @@ def weigh(task: dict, holding_up: int, today: date) -> tuple[int, list[str]]:
         points += 20
         reasons.append("already started")
     return points, reasons
+
+
+def plan_days(db: Session, today: date) -> tuple[list[dict], list[str]]:
+    """Tasks laid over the next days, the most pressing first, and the titles of what can wait.
+
+    Each goes on the first day with room for it: working hours without the time taken by events,
+    and only so many tasks. What is due earlier than that still goes on today.
+    """
+    last = today + timedelta(days=PLAN_DAYS - 1)
+    booked = events.occurrences(
+        db, _at(today, time()), _at(last + timedelta(days=1), time()), today, last
+    )
+    days = []
+    for n in range(PLAN_DAYS):
+        day = today + timedelta(days=n)
+        opens, closes = _at(day, DAY_START), _at(day, DAY_END)
+        planned, room = [], closes - opens
+        for e in booked:
+            if e["all_day"]:
+                if e["start_date"] <= day <= e["end_date"]:
+                    planned.append(e)
+            elif _at(day, time()) <= e["starts_at"] < _at(day + timedelta(days=1), time()):
+                planned.append(e)
+                room -= max(min(e["ends_at"], closes) - max(e["starts_at"], opens), timedelta())
+        days.append({"date": day, "events": planned, "tasks": [], "room": room})
+    ranked = [f["task"] for f in next_up(db, today, limit=50)]
+    later = []
+    for task in ranked:
+        length = timedelta(minutes=task["estimate_minutes"] or USUAL_MINUTES)
+        fits = (d for d in days if len(d["tasks"]) < TASKS_A_DAY and d["room"] >= length)
+        day = next(fits, None)
+        due = task["due_date"]
+        if due and due <= last and (day is None or day["date"] > max(due, today)):
+            day = days[0]
+        if day is None:
+            later.append(task["title"])
+            continue
+        day["tasks"].append(task)
+        day["room"] -= length
+    known = {t["id"] for t in ranked}
+    later += [
+        t["title"]
+        for t in tasks.listing(db, limit=200)
+        if t["status"] != "done" and t["id"] not in known
+    ]
+    return days, later
 
 
 def free_times(db: Session, task: Task, now: datetime) -> list[dict]:

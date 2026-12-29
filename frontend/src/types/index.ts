@@ -279,3 +279,42 @@ export type Graph = {
   topics: { name: string; page_ids: string[] }[]
   left_out: number
 }
+
+export type AgentTool = { name: string; label: string; internet: boolean }
+export type AgentInput = {
+  name: string
+  description: string
+  instructions: string
+  tools: string[]
+  begin_with: string[]
+  model: string | null
+  max_steps: number
+  timeout_seconds: number
+  output: 'answer' | 'page'
+  suggest_tasks: boolean
+}
+export type Agent = AgentInput & { id: string }
+export type RunIdea = {
+  title: string
+  quote: string
+  due_date: string | null
+  status: 'open' | 'added' | 'dismissed'
+  task_id?: string
+}
+export type AgentRun = {
+  id: string
+  agent_id: string
+  task: string
+  page_id: string | null
+  status: 'waiting' | 'running' | 'done' | 'failed' | 'cancelled'
+  steps: { tool: string; input: string; said: string; ok: boolean }[]
+  sources: Source[]
+  result: string
+  ideas: RunIdea[]
+  result_page_id: string | null
+  problem: string | null
+  model: string | null
+  created_at: string
+  started_at: string | null
+  ended_at: string | null
+}

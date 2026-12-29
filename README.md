@@ -64,6 +64,11 @@ suggestions as dashed ones, and why. In a page's menu, *Find tasks with AI* list
 to do, and a big task can be broken into steps. How often all this is right is measured in
 `evaluations/`.
 
+**Agents** look things up in a few steps and write down what they found, with sources: research, a close
+reading of one page, a plan for your days, a weekly review, and what changed on web pages you name. You
+can change them or make your own, and choose what each may look at. They run on your computer, only
+read while they work, and open only links you wrote yourself. Tasks they propose wait for your yes.
+
 Orbit opens a link in the inbox only when you press *Read this page*.
 
 Search can also find notes that say the same thing in other words. Run `./scripts/setup.sh --ai`

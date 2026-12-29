@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Command } from 'cmdk'
 import {
+  Bot,
   CalendarDays,
   CircleCheck,
   CirclePlus,
@@ -107,6 +108,7 @@ function Palette({ close }: { close: () => void }) {
       icon: CalendarDays,
       run: () => navigate('/calendar'),
     },
+    { label: 'Go to Agents', words: 'ai run', icon: Bot, run: () => navigate('/agents') },
     {
       label: 'Go to Knowledge',
       words: 'graph map connections',

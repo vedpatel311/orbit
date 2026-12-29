@@ -95,6 +95,19 @@ export const api = {
   deleteForever: (id: string) => request<void>(`/pages/trash/${id}`, { method: 'DELETE' }),
   backlinks: (id: string) =>
     request<Pick<PageSummary, 'id' | 'title' | 'icon'>[]>(`/pages/${id}/backlinks`),
+  agents: () => request<T.Agent[]>('/agents'),
+  agentTools: () => request<T.AgentTool[]>('/agents/tools'),
+  createAgent: (body: T.AgentInput) => request<T.Agent>('/agents', { method: 'POST', body }),
+  updateAgent: (id: string, body: Partial<T.AgentInput>) =>
+    request<T.Agent>(`/agents/${id}`, { method: 'PATCH', body }),
+  deleteAgent: (id: string) => request<void>(`/agents/${id}`, { method: 'DELETE' }),
+  startRun: (id: string, body: { task: string; page_id: string | null }) =>
+    request<T.AgentRun>(`/agents/${id}/runs`, { method: 'POST', body }),
+  agentRuns: () => request<T.AgentRun[]>('/agent-runs'),
+  agentRun: (id: string) => request<T.AgentRun>(`/agent-runs/${id}`),
+  cancelRun: (id: string) => request<T.AgentRun>(`/agent-runs/${id}/cancel`, { method: 'POST' }),
+  decideIdea: (id: string, n: number, accept: boolean) =>
+    request<T.AgentRun>(`/agent-runs/${id}/ideas/${n}`, { method: 'POST', body: { accept } }),
   graph: () => request<T.Graph>('/graph'),
   connections: (id: string) => request<T.Connections>(`/pages/${id}/connections`),
   setPageTags: (id: string, tags: string[]) =>

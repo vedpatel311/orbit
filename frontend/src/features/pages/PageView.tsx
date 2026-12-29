@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  Bot,
   Braces,
   Ellipsis,
   FileDown,
@@ -23,6 +24,7 @@ import { useUi } from '@/stores/ui'
 import type { BlockJson, Page, PageSummary } from '@/types'
 import { cx, pageTitle, timeAgo } from '@/utils'
 
+import { PageAgentDialog } from '@/features/agents/PageAgentDialog'
 import { TaskIdeas } from '@/features/tasks/TaskIdeas'
 import { useAiStatus } from '@/features/assistant/useAi'
 import { PageConnections, PageTags } from './Connections'
@@ -79,6 +81,7 @@ function LoadedPage({ page: loaded }: { page: Page }) {
   const [savedAt, setSavedAt] = useState(loaded.updated_at)
   const [cover, setCover] = useState(loaded.cover_file_id)
   const [showHistory, setShowHistory] = useState(false)
+  const [giveAway, setGiveAway] = useState(false)
   const [findTasks, setFindTasks] = useState(false)
   const model = useAiStatus().data?.settings.enabled ?? false
   const saver = useRef<PageSaver | null>(null)
@@ -203,6 +206,11 @@ function LoadedPage({ page: loaded }: { page: Page }) {
                         icon: ListTodo,
                         onSelect: () => void saver.current?.flush().then(() => setFindTasks(true)),
                       },
+                      {
+                        label: 'Give to an agent',
+                        icon: Bot,
+                        onSelect: () => void saver.current?.flush().then(() => setGiveAway(true)),
+                      },
                     ]
                   : []),
                 {
@@ -319,6 +327,7 @@ function LoadedPage({ page: loaded }: { page: Page }) {
         </div>
         <PageConnections pageId={loaded.id} className={cx(column, 'px-[54px]')} />
       </div>
+      {giveAway && <PageAgentDialog page={loaded.id} onClose={() => setGiveAway(false)} />}
       {findTasks && <TaskIdeas pageId={loaded.id} onClose={() => setFindTasks(false)} />}
       {showHistory && (
         <HistoryDialog

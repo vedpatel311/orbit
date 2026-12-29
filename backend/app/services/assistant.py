@@ -78,20 +78,7 @@ def find_sources(db: Session, question: str, index, budget: int) -> list[dict]:
     if BROAD.search(question):
         sources += _recent_pages(db)
     seen = {(s["kind"], s["entity_id"]) for s in sources}
-    close = {}
-    if index:
-        for m in index.nearest(db, question, 24, search.LEAST_SIMILAR):
-            close.setdefault((m.kind, m.entity_id), []).append(m.text)
-    words = set(search.content_words(question))
-    for hit in search.search(db, question, limit=ITEMS, index=index):
-        key = (hit["kind"], hit["entity_id"])
-        if key in seen:
-            continue
-        passages = close.get(key, [])[:2] or _best_passages(db, key, words)
-        text = "\n…\n".join(passages)
-        sources.append(
-            {"kind": key[0], "entity_id": key[1], "title": hit["title"] or "Untitled", "text": text}
-        )
+    sources += [s for s in matching(db, question, index) if (s["kind"], s["entity_id"]) not in seen]
     kept, used = [], 0
     for source in sources:
         used += len(source["text"]) + len(source["title"])
@@ -99,6 +86,26 @@ def find_sources(db: Session, question: str, index, budget: int) -> list[dict]:
             break
         kept.append({**source, "text": source["text"][:budget], "number": len(kept) + 1})
     return kept
+
+
+def matching(
+    db: Session, question: str, index, limit: int = ITEMS, least: float = search.LEAST_SIMILAR
+) -> list[dict]:
+    """The best passages of what a search finds."""
+    sources = []
+    close = {}
+    if index:
+        for m in index.nearest(db, question, 24, least):
+            close.setdefault((m.kind, m.entity_id), []).append(m.text)
+    words = set(search.content_words(question))
+    for hit in search.search(db, question, limit=limit, index=index, least=least):
+        key = (hit["kind"], hit["entity_id"])
+        passages = close.get(key, [])[:2] or _best_passages(db, key, words)
+        text = "\n…\n".join(passages)
+        sources.append(
+            {"kind": key[0], "entity_id": key[1], "title": hit["title"] or "Untitled", "text": text}
+        )
+    return sources
 
 
 def _best_passages(db: Session, key: tuple[str, str], words: set[str]) -> list[str]:
@@ -211,7 +218,7 @@ def ask(ai: AiRuntime, question: str, conversation_id: str | None) -> Iterator[d
                     "content": RULES.format(today=f"{utcnow().astimezone():%A %d %B %Y}"),
                 },
                 *({"role": m.role, "content": m.content} for m in earlier[-HISTORY:] if m.content),
-                {"role": "user", "content": _with_sources(question, sources)},
+                {"role": "user", "content": with_sources(question, sources)},
             ]
             for piece in provider.stream(prompt):
                 parts.append(piece)
@@ -240,9 +247,9 @@ def ask(ai: AiRuntime, question: str, conversation_id: str | None) -> Iterator[d
     yield {"type": "end", "message_id": answer_id}
 
 
-def _with_sources(question: str, sources: list[dict]) -> str:
+def with_sources(question: str, sources: list[dict], asked: str = "Question") -> str:
     listed = "\n\n".join(
         f'<source number="{s["number"]}" title="{s["title"]}">\n{s["text"]}\n</source>'
         for s in sources
     )
-    return f"Sources:\n\n{listed}\n\nQuestion: {question}"
+    return f"Sources:\n\n{listed}\n\n{asked}: {question}"

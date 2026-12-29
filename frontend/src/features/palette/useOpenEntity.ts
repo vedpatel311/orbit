@@ -12,6 +12,7 @@ export function useOpenEntity() {
     if (kind === 'page') return navigate(`/pages/${id}`)
     if (kind === 'project') return navigate(`/projects/${id}`)
     if (kind === 'task') return openTask(id)
+    if (kind === 'web') return void window.open(id, '_blank', 'noopener,noreferrer')
     if (kind === 'agenda') return navigate('/tasks')
     const event = await api.event(id).catch(() => null)
     const date = event && (event.start_date ?? toIso(new Date(event.starts_at!)))

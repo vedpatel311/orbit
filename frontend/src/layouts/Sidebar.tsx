@@ -1,4 +1,5 @@
 import {
+  Bot,
   CalendarDays,
   CircleCheck,
   Folders,
@@ -78,6 +79,7 @@ export function Sidebar() {
         <NavRow to="/projects" icon={Folders} label="Projects" />
         <NavRow to="/calendar" icon={CalendarDays} label="Calendar" />
         <NavRow to="/knowledge" icon={Waypoints} label="Knowledge" />
+        <NavRow to="/agents" icon={Bot} label="Agents" within />
       </div>
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
         {favorites.length > 0 && (

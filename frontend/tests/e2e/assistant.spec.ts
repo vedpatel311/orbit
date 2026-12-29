@@ -107,6 +107,29 @@ test('help with writing is a preview first, then replaces in one undoable step',
   await expect(editor).toContainText('teh plan is redy')
 })
 
+test('an agent reads a page, and its tasks wait to be accepted', async ({ page }) => {
+  hold = false
+  await useFakeModel(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New page' }).first().click()
+  await page.getByLabel('Page title').fill('Ferret letter')
+  await page.locator('.bn-editor').click()
+  await page.keyboard.type('Please feed the ferrets by 4 May 2031.')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Page actions' }).click()
+  await page.getByRole('menuitem', { name: 'Give to an agent' }).click()
+  await expect(page.getByLabel('Agent', { exact: true })).toHaveValue(/./)
+  await page.getByRole('button', { name: 'Start' }).click()
+  await expect(page.getByText(/^Done/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('The passport is in')).toBeVisible()
+  const ideas = page.getByRole('region', { name: 'Proposed tasks' })
+  await ideas.getByRole('button', { name: 'Dismiss Feed the ferrets' }).click()
+  await expect(ideas.getByRole('button', { name: 'Add Feed the ferrets' })).toHaveCount(0)
+  await page.goto('/tasks')
+  await expect(page.getByLabel('Add a task')).toBeVisible()
+  await expect(page.getByText('Feed the ferrets')).toHaveCount(0)
+})
+
 test('tasks found in a page are added only when accepted', async ({ page }) => {
   hold = false
   await useFakeModel(page)

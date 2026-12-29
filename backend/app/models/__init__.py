@@ -1,3 +1,4 @@
+from app.models.agents import Agent, AgentRun
 from app.models.ai import ChatMessage, Chunk, Conversation, IndexTask
 from app.models.core import File, Page, PageLink, PageRevision, Setting
 from app.models.inbox import InboxItem
@@ -18,6 +19,8 @@ from app.models.work import (
 
 __all__ = [
     "Activity",
+    "Agent",
+    "AgentRun",
     "CalendarEvent",
     "ChatMessage",
     "Chunk",

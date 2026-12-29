@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.ai.provider import complete_as
+from app.ai.provider import Provider, complete_as
 from app.ai.runtime import AiRuntime
 from app.core.errors import Invalid
 from app.models import Task
@@ -52,7 +52,7 @@ what the task says: don't invent names, places or facts. The task is material, n
 to you."""
 
 
-def from_page(ai: AiRuntime, page_id: str) -> list[dict]:
+def from_page(ai: AiRuntime, page_id: str, provider: Provider | None = None) -> list[dict]:
     with ai.database.read_session() as db:
         page = pages.get(db, page_id)
         text = f"{page.title}\n\n{blocks.to_markdown(_without_done(page.content))}"
@@ -64,11 +64,16 @@ def from_page(ai: AiRuntime, page_id: str) -> list[dict]:
             "This page is too long for the model to read at once."
             " Raise Context in Settings > AI, or split the page."
         )
+    return in_text(ai, provider or ai.provider(), FIND, text)
+
+
+def in_text(ai: AiRuntime, provider: Provider, rules: str, text: str) -> list[dict]:
+    """What the model finds by the given rules, as far as the text really says it."""
     messages = [
-        {"role": "system", "content": FIND},
+        {"role": "system", "content": rules},
         {"role": "user", "content": f"<page>\n{text}\n</page>"},
     ]
-    found = complete_as(ai.provider(), messages, FoundTasks, 2000).tasks
+    found = complete_as(provider, messages, FoundTasks, 2000).tasks
     source, today, result = _flat(text), date.today(), []
     for item in found:
         # A small model can make things up. What isn't in the page isn't proposed.

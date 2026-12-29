@@ -13,9 +13,10 @@ AFTER_ERROR_SECONDS = 60
 class Worker:
     """Runs each step in turn. A step does a little and says whether there is more to do."""
 
-    def __init__(self, steps: list[Callable[[], bool]]):
+    def __init__(self, steps: list[Callable[[], bool]], idle: float = IDLE_SECONDS):
         self.steps = steps
-        self._stop = threading.Event()
+        self.idle = idle
+        self._stop = self.closing = threading.Event()
         self._thread = threading.Thread(target=self._run, name="orbit-worker", daemon=True)
 
     def start(self) -> None:
@@ -29,7 +30,7 @@ class Worker:
     def _run(self) -> None:
         pause = 0.0
         while not self._stop.wait(pause):
-            pause = IDLE_SECONDS
+            pause = self.idle
             for step in self.steps:
                 try:
                     if step():

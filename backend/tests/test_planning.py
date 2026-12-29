@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 from conftest import para
@@ -116,3 +116,26 @@ def test_steps_are_proposed_and_created_together_or_not_at_all(client, ai, task)
     assert len(client.get(TASKS).json()) == 1
     made = client.post(f"{TASKS}/batch", json={"tasks": steps}).json()
     assert [m["parent_id"] for m in made] == [big["id"]] * 2
+
+
+def test_a_plan_puts_tasks_on_days_with_room(client):
+    today = TODAY
+    add = lambda **v: client.post("/api/v1/tasks", json=v)  # noqa: E731
+    noon = datetime.combine(today, time(9)).astimezone(UTC)
+    client.post(
+        "/api/v1/calendar/events",
+        json={
+            "title": "Workshop",
+            "starts_at": noon.isoformat(),
+            "ends_at": (noon + timedelta(hours=8)).isoformat(),
+            "timezone": "UTC",
+        },
+    )
+    for title, days in (("Late", -2), ("Now", 0), ("Soon", 1)):
+        add(title=title, due_date=str(today + timedelta(days=days)))
+    add(title="Someday")
+    with client.app.state.database.read_session() as db:
+        days, later = planning.plan_days(db, today)
+    # An hour is left today. What is due today goes there all the same.
+    assert [[t["title"] for t in d["tasks"]] for d in days[:3]] == [["Late", "Now"], ["Soon"], []]
+    assert [e["title"] for e in days[0]["events"]] == ["Workshop"] and later == ["Someday"]
