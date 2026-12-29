@@ -87,3 +87,5 @@ cd backend && .venv/bin/python -m pytest && .venv/bin/ruff check .
 cd frontend && npm test && npm run typecheck && npm run lint
 cd frontend && npm run build && npx playwright test       # browser tests, with temporary data
 ```
+
+[evaluations/](evaluations/search_results.md) measures how well search finds things, and how to repeat it.

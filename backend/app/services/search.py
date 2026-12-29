@@ -23,7 +23,9 @@ MODELS = {"page": Page, "task": Task, "project": Project, "event": CalendarEvent
 # Reciprocal rank fusion: a result's place in each list counts, not the lists' unlike scores.
 RANK_OFFSET = 60
 # Below this similarity, passages are mostly unrelated. Chosen in evaluations/.
-LEAST_SIMILAR = 0.3
+LEAST_SIMILAR = 0.25
+# An item with only some of the words says less than one with all of them. Chosen there too.
+LOOSE_WEIGHT = 0.5
 CANDIDATES = 40
 
 STOP_WORDS = frozenset(
@@ -111,7 +113,7 @@ def keyword_search(db: Session, raw: str, kinds: list[str] | None = None, limit:
     if len(hits) < min(limit, 5):
         seen = {(h["kind"], h["entity_id"]) for h in hits}
         looser = _keyword(db, fts_query(content_words(raw), any_word=True), kinds, limit)
-        hits += [h for h in looser if (h["kind"], h["entity_id"]) not in seen]
+        hits += [{**h, "loose": True} for h in looser if (h["kind"], h["entity_id"]) not in seen]
     return hits[:limit]
 
 
@@ -124,7 +126,10 @@ def search(
 ) -> list[dict]:
     """Keyword and meaning combined. Without a model this is keyword search."""
     hits = {(h["kind"], h["entity_id"]): h for h in keyword_search(db, raw, kinds, CANDIDATES)}
-    scores = {key: 1 / (RANK_OFFSET + n) for n, key in enumerate(hits)}
+    scores = {
+        key: (LOOSE_WEIGHT if hit.pop("loose", False) else 1) / (RANK_OFFSET + n)
+        for n, (key, hit) in enumerate(hits.items())
+    }
     if index and len(raw.strip()) > 2:
         matches = index.nearest(db, raw, CANDIDATES, LEAST_SIMILAR, kinds)
         best = {}
