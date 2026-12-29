@@ -25,6 +25,11 @@ test('a database is made, filled, moved on its board, filtered and exported', as
   await expect(page.getByRole('button', { name: 'Status of Fern' })).toHaveText('To do')
   await page.getByLabel('Watered of Fern').fill('2031-05-04')
   await page.getByLabel('Watered of Fern').blur()
+  // Changes are sent one after the other. The last one tells that all have arrived.
+  const id = page.url().split('/').pop()!.split('?')[0]
+  await expect
+    .poll(async () => (await page.request.get(`/api/v1/databases/${id}`)).text())
+    .toContain('2031-05-04')
 
   await page.reload()
   await expect(page.getByLabel('Notes of Fern')).toHaveValue('Likes shade')

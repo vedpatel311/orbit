@@ -66,6 +66,7 @@ export type Preferences = {
   editor_width: 'normal' | 'wide'
   week_start: 'monday' | 'sunday'
   home_hidden: HomeSection[]
+  backup_every: 'off' | 'daily' | 'weekly'
 }
 export type Backup = { name: string; size: number; created_at: string }
 export type Health = { status: string; version: string; pages: number; data_dir: string }

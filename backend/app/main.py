@@ -20,7 +20,7 @@ from app.core.errors import error_response, install_error_handlers
 from app.core.migrate import upgrade
 from app.core.security import LocalGuard
 from app.core.worker import Worker
-from app.services import agents, automations, files, inbox_reader, living
+from app.services import agents, automations, backup_schedule, files, inbox_reader, living
 
 log = logging.getLogger("orbit")
 
@@ -57,6 +57,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             [
                 lambda: automations.step(app.state.database, config),
                 lambda: living.step(app.state.database),
+                lambda: backup_schedule.step(app.state.database, config),
             ],
             idle=1,
         )

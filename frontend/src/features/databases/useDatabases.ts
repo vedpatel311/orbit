@@ -73,7 +73,12 @@ export function useDatabaseActions(id: string) {
     mutationFn: ({ title = '', values = {} }: Partial<Pick<DatabaseRecord, 'title' | 'values'>>) =>
       api.createRecord(id, { title, values }),
     onSuccess: (record) => {
-      patch((old) => ({ ...old, records: [...old.records, record] }))
+      // A refresh that was under way may have brought it already.
+      patch((old) =>
+        old.records.some((r) => r.id === record.id)
+          ? old
+          : { ...old, records: [...old.records, record] },
+      )
       refresh()
     },
     onError,

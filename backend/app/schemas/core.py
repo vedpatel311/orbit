@@ -139,6 +139,7 @@ class Preferences(BaseModel):
     editor_width: Literal["normal", "wide"] = "normal"
     week_start: Literal["monday", "sunday"] = "monday"
     home_hidden: list[HomeSection] = []
+    backup_every: Literal["off", "daily", "weekly"] = "daily"
 
 
 class PreferencesPatch(In):
@@ -147,12 +148,18 @@ class PreferencesPatch(In):
     editor_width: Literal["normal", "wide"] | None = None
     week_start: Literal["monday", "sunday"] | None = None
     home_hidden: list[HomeSection] | None = None
+    backup_every: Literal["off", "daily", "weekly"] | None = None
 
 
 class BackupOut(BaseModel):
     name: str
     size: int
     created_at: datetime
+
+
+class BackupSchedule(BaseModel):
+    # Why the last scheduled backup didn't work.
+    problem: str | None
 
 
 class Health(BaseModel):

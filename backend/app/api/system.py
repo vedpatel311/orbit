@@ -9,6 +9,7 @@ from app.core.errors import NotFound
 from app.models import Page
 from app.schemas.core import (
     BackupOut,
+    BackupSchedule,
     FileDetail,
     FileOut,
     FilePatch,
@@ -18,7 +19,7 @@ from app.schemas.core import (
     PreferencesPatch,
     SearchHit,
 )
-from app.services import backups, files, preferences, search
+from app.services import backup_schedule, backups, files, preferences, search
 
 VERSION = "0.1.0"
 router = APIRouter()
@@ -106,6 +107,11 @@ def list_backups(config: Conf):
 def create_backup(config: Conf):
     name = backups.create(config).name
     return next(b for b in backups.listing(config) if b["name"] == name)
+
+
+@router.get("/backups/schedule", response_model=BackupSchedule, tags=["backups"])
+def schedule_state(db: Db):
+    return BackupSchedule(problem=(backup_schedule.problem(db) or {}).get("said"))
 
 
 @router.get("/backups/{name}/download", response_class=FileResponse, tags=["backups"])

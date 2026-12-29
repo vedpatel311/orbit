@@ -30,7 +30,8 @@ export function SettingsPage() {
           <Section title="Privacy">
             <p className="text-[13px] leading-relaxed text-soft">
               Orbit runs entirely on this computer, accepts connections only from it, and sends no
-              usage data. It uses the internet only when you ask it to download a model.
+              usage data. It uses the internet only when you ask it to download a model, or when an
+              agent opens a link that you wrote yourself.
             </p>
             {health.data && (
               <p className="mt-2 text-[13px] text-soft">
@@ -98,6 +99,9 @@ function Backups() {
   const client = useQueryClient()
   const toast = useUi((s) => s.toast)
   const list = useQuery({ queryKey: ['backups'], queryFn: api.backups })
+  const schedule = useQuery({ queryKey: ['backup-schedule'], queryFn: api.backupSchedule })
+  const every = usePreferences().data?.backup_every
+  const update = useUpdatePreferences()
   const create = useMutation({
     mutationFn: api.createBackup,
     onSuccess: () => {
@@ -119,6 +123,24 @@ function Backups() {
           {create.isPending ? 'Backing up…' : 'Back up now'}
         </Button>
       </div>
+      {every && (
+        <Row
+          label="Back up by itself"
+          hint="While Orbit runs. Keeps the last 7, then one a week for 4 weeks."
+        >
+          <Choice
+            label="Back up by itself"
+            value={every}
+            options={{ off: 'Off', daily: 'Daily', weekly: 'Weekly' }}
+            onChange={(backup_every) => update.mutate({ backup_every })}
+          />
+        </Row>
+      )}
+      {every !== 'off' && schedule.data?.problem && (
+        <p role="status" className="text-[13px] text-warn">
+          The last backup didn’t work. {schedule.data.problem} Orbit tries again every hour.
+        </p>
+      )}
       {list.data?.length === 0 && <Empty title="No backups yet" />}
       <ul className="mt-3">
         {list.data?.slice(0, 10).map((b) => (

@@ -37,6 +37,11 @@ const client = new QueryClient({
   },
 })
 
+// Changes that wait their turn would be lost with the page.
+window.addEventListener('beforeunload', (e) => {
+  if (client.isMutating({ predicate: (m) => Boolean(m.options.scope) })) e.preventDefault()
+})
+
 const router = createBrowserRouter([
   {
     element: <AppShell />,

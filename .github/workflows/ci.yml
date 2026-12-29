@@ -38,6 +38,13 @@ jobs:
       - name: Browser tests
         working-directory: frontend
         run: npx playwright test --trace off
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-tests-${{ matrix.os }}
+          path: frontend/test-results
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Start, back up and stop
         run: |
           ./scripts/start.sh --no-open
