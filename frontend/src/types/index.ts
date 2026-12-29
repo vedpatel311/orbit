@@ -251,3 +251,11 @@ export type Connections = {
   connected: BriefPage[]
   related: RelatedPage[]
 }
+
+export type TaskIdea = {
+  title: string
+  quote: string
+  due_date: string | null
+  same_as: { id: string; title: string } | null
+}
+export type StepIdea = { title: string; estimate_minutes: number | null }

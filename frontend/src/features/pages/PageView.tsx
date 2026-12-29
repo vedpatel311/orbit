@@ -1,5 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Braces, Ellipsis, FileDown, History, ImagePlus, SmilePlus, Star, X } from 'lucide-react'
+import {
+  Braces,
+  Ellipsis,
+  FileDown,
+  History,
+  ImagePlus,
+  ListTodo,
+  SmilePlus,
+  Star,
+  X,
+} from 'lucide-react'
 import { Popover } from 'radix-ui'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
@@ -13,6 +23,8 @@ import { useUi } from '@/stores/ui'
 import type { BlockJson, Page, PageSummary } from '@/types'
 import { cx, pageTitle, timeAgo } from '@/utils'
 
+import { TaskIdeas } from '@/features/tasks/TaskIdeas'
+import { useAiStatus } from '@/features/assistant/useAi'
 import { PageConnections, PageTags } from './Connections'
 import { HistoryDialog } from './PageDialogs'
 import { PageMenu } from './PageTree'
@@ -67,6 +79,8 @@ function LoadedPage({ page: loaded }: { page: Page }) {
   const [savedAt, setSavedAt] = useState(loaded.updated_at)
   const [cover, setCover] = useState(loaded.cover_file_id)
   const [showHistory, setShowHistory] = useState(false)
+  const [findTasks, setFindTasks] = useState(false)
+  const model = useAiStatus().data?.settings.enabled ?? false
   const saver = useRef<PageSaver | null>(null)
   const focusEditor = useRef<(() => void) | null>(null)
   // Enter in the title can come before the editor has loaded; it then takes focus once it has.
@@ -182,6 +196,15 @@ function LoadedPage({ page: loaded }: { page: Page }) {
               align="end"
               trigger={<IconButton icon={Ellipsis} label="Page actions" tip={false} />}
               extra={[
+                ...(model
+                  ? [
+                      {
+                        label: 'Find tasks with AI',
+                        icon: ListTodo,
+                        onSelect: () => void saver.current?.flush().then(() => setFindTasks(true)),
+                      },
+                    ]
+                  : []),
                 {
                   label: 'Version history',
                   icon: History,
@@ -296,6 +319,7 @@ function LoadedPage({ page: loaded }: { page: Page }) {
         </div>
         <PageConnections pageId={loaded.id} className={cx(column, 'px-[54px]')} />
       </div>
+      {findTasks && <TaskIdeas pageId={loaded.id} onClose={() => setFindTasks(false)} />}
       {showHistory && (
         <HistoryDialog
           pageId={loaded.id}

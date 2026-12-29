@@ -160,6 +160,13 @@ def create(db: Session, values: dict[str, Any], commit: bool = True) -> Task:
     return task
 
 
+def create_many(db: Session, items: list[dict[str, Any]]) -> list[Task]:
+    """All of them or none."""
+    made = [create(db, values, commit=False) for values in items]
+    db.commit()
+    return made
+
+
 def update(db: Session, task_id: str, changes: dict[str, Any]) -> Task:
     task = get(db, task_id)
     if "project_id" in changes and changes["project_id"] != task.project_id:

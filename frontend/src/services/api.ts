@@ -150,6 +150,14 @@ export const api = {
   task: (id: string) => request<T.Task>(`/tasks/${id}`),
   createTask: (body: T.TaskInput & { title: string }) =>
     request<T.Task>('/tasks', { method: 'POST', body }),
+  createTasks: (tasks: (T.TaskInput & { title: string })[]) =>
+    request<T.Task[]>('/tasks/batch', { method: 'POST', body: { tasks } }),
+  nextTasks: () => request<{ task: T.Task; reasons: string[] }[]>('/tasks/next'),
+  tasksInPage: (id: string) => request<T.TaskIdea[]>(`/tasks/ideas/page/${id}`, { method: 'POST' }),
+  stepsOfTask: (id: string) =>
+    request<T.StepIdea[]>(`/tasks/${id}/ideas/steps`, { method: 'POST' }),
+  freeTimes: (id: string) =>
+    request<{ starts_at: string; ends_at: string }[]>(`/tasks/${id}/free-times`),
   updateTask: (id: string, body: T.TaskInput) =>
     request<T.Task>(`/tasks/${id}`, { method: 'PATCH', body }),
   moveTask: (id: string, status: T.TaskStatus, before_id: string | null) =>

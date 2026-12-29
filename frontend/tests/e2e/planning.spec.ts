@@ -140,3 +140,26 @@ test('the palette adds tasks, and Home shows and hides sections', async ({ page 
   await page.getByRole('checkbox', { name: 'Today' }).click()
   await expect(section).toBeVisible()
 })
+
+test('an urgent task is explained under Next, and gets a time in the calendar', async ({
+  page,
+}) => {
+  await page.goto('/tasks')
+  await page.getByLabel('Add a task').fill('Polish the trombone in 3 days !high')
+  await page.getByLabel('Add a task').press('Enter')
+  await expect(page.getByText('Polish the trombone').first()).toBeVisible()
+  await page.goto('/tasks?view=next')
+  await expect(page.getByText('Due in 3 days, high priority')).toBeVisible()
+  await page.getByText('Polish the trombone').click()
+  const panel = page.getByRole('complementary', { name: 'Task details' })
+  await panel.getByRole('button', { name: 'Find a time' }).click()
+  await panel
+    .getByRole('button', { name: /\d:\d\d/ })
+    .last()
+    .click()
+  await expect(panel.getByRole('button', { name: 'Find a time' })).toBeVisible()
+  await page.keyboard.press('Meta+k')
+  await page.getByPlaceholder(/Search, run/).fill('Polish the trombone')
+  // The task, its time in the calendar, and the offers to add or ask about it.
+  await expect(page.getByRole('option', { name: /Polish the trombone/ })).toHaveCount(4)
+})

@@ -115,5 +115,5 @@ export function useTaskActions() {
   })
   const toggle = (task: Task) =>
     update.mutate({ id: task.id, status: task.status === 'done' ? 'todo' : 'done' })
-  return { create, update, move, remove, toggle }
+  return { refresh, create, update, move, remove, toggle }
 }

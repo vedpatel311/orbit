@@ -16,6 +16,7 @@ import { TaskRow } from './TaskRow'
 import { useActiveTasks } from './useTasks'
 
 const VIEWS = {
+  next: 'Next',
   all: 'All',
   today: 'Today',
   upcoming: 'Upcoming',
@@ -66,12 +67,18 @@ export function groupTasks(tasks: Task[], view: View, now: string): Group[] {
 }
 
 const NOTHING: Record<View, string> = {
+  next: 'Nothing is pressing',
   all: 'No open tasks',
   today: 'Nothing due today',
   upcoming: 'Nothing coming up',
   overdue: 'Nothing is overdue',
   board: '',
   completed: 'No completed tasks yet',
+}
+
+const sentence = (reasons: string[]) => {
+  const text = reasons.join(', ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export function TasksPage() {
@@ -84,7 +91,12 @@ export function TasksPage() {
     queryFn: () => api.tasks({ scope: 'done' }),
     enabled: view === 'completed',
   })
-  const current = view === 'completed' ? done : tasks
+  const next = useQuery({
+    queryKey: ['tasks', 'next'],
+    queryFn: api.nextTasks,
+    enabled: view === 'next',
+  })
+  const current = view === 'completed' ? done : view === 'next' ? next : tasks
   const groups =
     view === 'completed'
       ? [{ title: 'Latest first', tasks: done.data ?? [] }].filter((g) => g.tasks.length)
@@ -114,7 +126,13 @@ export function TasksPage() {
           <QuickAdd flush defaults={view === 'today' ? { due_date: now } : undefined} />
         )}
         {current.error && <Problem error={current.error} retry={() => current.refetch()} />}
-        {view === 'board' && tasks.data ? (
+        {view === 'next' ? (
+          <ul>
+            {next.data?.map(({ task, reasons }) => (
+              <TaskRow key={task.id} task={task} flush note={sentence(reasons)} />
+            ))}
+          </ul>
+        ) : view === 'board' && tasks.data ? (
           <Board tasks={tasks.data} className="flex-1 p-4" />
         ) : (
           groups.map((group) => (
@@ -136,12 +154,16 @@ export function TasksPage() {
             </section>
           ))
         )}
-        {current.data && view !== 'board' && !groups.length && (
-          <Empty title={NOTHING[view]} icon={CircleCheck}>
-            {view === 'all' &&
-              'Type one above. Dates, tags and priority are picked up as you write.'}
-          </Empty>
-        )}
+        {current.data &&
+          view !== 'board' &&
+          !(view === 'next' ? next.data?.length : groups.length) && (
+            <Empty title={NOTHING[view]} icon={CircleCheck}>
+              {view === 'next' &&
+                'Tasks with a date, a priority or others waiting for them are put in order here.'}
+              {view === 'all' &&
+                'Type one above. Dates, tags and priority are picked up as you write.'}
+            </Empty>
+          )}
       </div>
     </>
   )

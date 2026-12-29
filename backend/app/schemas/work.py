@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
@@ -33,6 +33,28 @@ class TaskCreate(Titled):
     tags: list[str] = Field(default=[], max_length=30)
     depends_on: list[str] = Field(default=[], max_length=50)
     page_ids: list[str] = Field(default=[], max_length=50)
+
+
+class TaskBatch(In):
+    tasks: list[TaskCreate] = Field(min_length=1, max_length=50)
+
+
+class TaskIdea(Out):
+    title: str
+    # The words in the page it comes from.
+    quote: str
+    due_date: date | None
+    same_as: dict[str, str] | None
+
+
+class StepIdea(Out):
+    title: str
+    estimate_minutes: int | None
+
+
+class FreeTime(Out):
+    starts_at: datetime
+    ends_at: datetime
 
 
 class TaskUpdate(Titled):
@@ -238,3 +260,8 @@ class TrashItem(BaseModel):
     id: str
     title: str
     deleted_at: AwareDatetime
+
+
+class NextTask(Out):
+    task: TaskOut
+    reasons: list[str]

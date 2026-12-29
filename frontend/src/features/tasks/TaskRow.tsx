@@ -159,11 +159,14 @@ export function TaskRow({
   task,
   showProject = true,
   flush,
+  note,
 }: {
   task: Task
   showProject?: boolean
   /** Reaches both edges of the screen, in a list that is the screen. */
   flush?: boolean
+  /** Said under the title, e.g. why the task is here. */
+  note?: string
 }) {
   const { taskId, open } = useOpenTask()
   const { data: projects } = useProjects()
@@ -189,6 +192,7 @@ export function TaskRow({
           )}
         >
           {task.title}
+          {note && <span className="block truncate text-xs text-faint">{note}</span>}
         </span>
         <TaskMeta task={task} project={project} columns />
       </button>

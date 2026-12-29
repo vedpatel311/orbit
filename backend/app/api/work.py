@@ -1,12 +1,12 @@
 """Tasks, projects, calendar and their trash."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Query, Response, UploadFile
 from pydantic import AwareDatetime
 
-from app.api.deps import Db
+from app.api.deps import Ai, Db
 from app.core.errors import TooLarge
 from app.schemas.work import (
     ActivityOut,
@@ -14,10 +14,12 @@ from app.schemas.work import (
     EventCreate,
     EventOut,
     EventUpdate,
+    FreeTime,
     ImportResult,
     MilestoneCreate,
     MilestoneOut,
     MilestoneUpdate,
+    NextTask,
     OccurrenceOut,
     PageIds,
     ParsedTask,
@@ -26,14 +28,27 @@ from app.schemas.work import (
     ProjectOut,
     ProjectUpdate,
     QuickText,
+    StepIdea,
     TagCount,
+    TaskBatch,
     TaskCreate,
+    TaskIdea,
     TaskMove,
     TaskOut,
     TaskUpdate,
     TrashItem,
 )
-from app.services import activity, events, projects, quickadd, tags, tasks, trash
+from app.services import (
+    activity,
+    events,
+    planning,
+    projects,
+    quickadd,
+    tags,
+    task_ideas,
+    tasks,
+    trash,
+)
 
 tasks_api = APIRouter(prefix="/tasks", tags=["tasks"])
 projects_api = APIRouter(prefix="/projects", tags=["projects"])
@@ -66,6 +81,32 @@ def create_task(body: TaskCreate, db: Db):
 @tasks_api.post("/parse", response_model=ParsedTask)
 def parse_task(body: QuickText):
     return quickadd.parse(body.text, date.today())
+
+
+@tasks_api.post("/batch", response_model=list[TaskOut], status_code=201)
+def create_tasks(body: TaskBatch, db: Db):
+    made = tasks.create_many(db, [t.model_dump() for t in body.tasks])
+    return tasks.describe(db, made)
+
+
+@tasks_api.get("/next", response_model=list[NextTask])
+def next_tasks(db: Db):
+    return planning.next_up(db, date.today())
+
+
+@tasks_api.post("/ideas/page/{page_id}", response_model=list[TaskIdea])
+def tasks_in_page(page_id: str, ai: Ai):
+    return task_ideas.from_page(ai, page_id)
+
+
+@tasks_api.post("/{task_id}/ideas/steps", response_model=list[StepIdea])
+def steps_of_task(task_id: str, ai: Ai):
+    return task_ideas.steps(ai, task_id)
+
+
+@tasks_api.get("/{task_id}/free-times", response_model=list[FreeTime])
+def free_times(task_id: str, db: Db):
+    return planning.free_times(db, tasks.get(db, task_id), datetime.now().astimezone())
 
 
 @tasks_api.get("/{task_id}", response_model=TaskOut)

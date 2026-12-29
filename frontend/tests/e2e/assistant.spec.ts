@@ -19,6 +19,12 @@ test.beforeAll(async () => {
         part('The plan is **ready**.')
         return response.end(JSON.stringify({ done: true }) + '\n')
       }
+      if (asked.includes('that the user still has to do')) {
+        const exact_words = 'feed the ferrets by 4 May 2031'
+        const task = { exact_words, title: 'feed the ferrets', date_words: '4 May 2031' }
+        part(JSON.stringify({ tasks: [task] }))
+        return response.end(JSON.stringify({ done: true }) + '\n')
+      }
       part('The passport is in the **blue folder** [1].')
       if (!hold) return response.end(JSON.stringify({ done: true }) + '\n')
       const more = setInterval(() => part(' More.'), 300)
@@ -99,4 +105,24 @@ test('help with writing is a preview first, then replaces in one undoable step',
   await expect(editor.locator('strong')).toHaveText('ready')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(editor).toContainText('teh plan is redy')
+})
+
+test('tasks found in a page are added only when accepted', async ({ page }) => {
+  hold = false
+  await useFakeModel(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'New page' }).first().click()
+  await page.getByLabel('Page title').fill('Ferret club minutes')
+  await page.locator('.bn-editor').click()
+  await page.keyboard.type('I promised to feed the ferrets by 4 May 2031.')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Page actions' }).click()
+  await page.getByRole('menuitem', { name: 'Find tasks with AI' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Title 1')).toHaveValue('Feed the ferrets')
+  await expect(dialog.getByLabel('Due date 1')).toHaveValue('2031-05-04')
+  await dialog.getByRole('button', { name: 'Add 1 task' }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.goto('/tasks')
+  await expect(page.getByText('Feed the ferrets')).toBeVisible()
 })

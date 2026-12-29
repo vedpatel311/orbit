@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Plus, Trash2, X } from 'lucide-react'
+import { Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -7,6 +7,7 @@ import { RepeatSelect, Select, TextArea } from '@/components/fields'
 import { PageIcon } from '@/components/PageIcon'
 import { TagEditor } from '@/components/TagEditor'
 import { IconButton } from '@/components/ui'
+import { useAiStatus } from '@/features/assistant/useAi'
 import { usePages } from '@/features/pages/usePages'
 import { api } from '@/services/api'
 import type { Task, TaskInput, TaskStatus } from '@/types'
@@ -14,6 +15,8 @@ import { cx, pageTitle, timeAgo } from '@/utils'
 import { dueLabel, fromIso } from '@/utils/dates'
 
 import { STATUSES } from './Board'
+import { FindTime } from './FindTime'
+import { TaskIdeas } from './TaskIdeas'
 import { PRIORITIES, TaskCheck } from './TaskRow'
 import { useActiveTasks, useOpenTask, useProjects, useTaskActions } from './useTasks'
 
@@ -188,6 +191,9 @@ function TaskDetails({ task, close }: { task: Task; close: () => void }) {
               </Select>
             </Field>
           )}
+          <Field label="Time">
+            <FindTime key={task.id} task={task} />
+          </Field>
           <Field label="Tags">
             <TagEditor tags={task.tags} onSave={(tags) => save({ tags })} />
           </Field>
@@ -358,13 +364,25 @@ function Subtasks({ task }: { task: Task }) {
   const { create } = useTaskActions()
   const { open } = useOpenTask()
   const [title, setTitle] = useState('')
+  const [suggest, setSuggest] = useState(false)
+  const model = useAiStatus().data?.settings.enabled ?? false
   const { data: items = [] } = useQuery({
     queryKey: ['tasks', 'children', task.id],
     queryFn: () => api.tasks({ scope: 'all', parent_id: task.id }),
   })
   return (
     <section className="mt-5 border-t border-line pt-4">
-      <h3 className="text-[12.5px] font-semibold">Subtasks</h3>
+      <div className="flex h-7 items-center justify-between">
+        <h3 className="text-[12.5px] font-semibold">Subtasks</h3>
+        {model && (
+          <IconButton
+            icon={Sparkles}
+            label="Suggest steps with AI"
+            onClick={() => setSuggest(true)}
+          />
+        )}
+      </div>
+      {suggest && <TaskIdeas parent={task} onClose={() => setSuggest(false)} />}
       <ul className="mt-1">
         {items.map((t) => (
           <li key={t.id} className="flex min-h-8 items-center gap-2.5">
