@@ -157,3 +157,23 @@ test('images upload into a page and backups can be made', async ({ page }) => {
   await page.getByRole('button', { name: 'Back up now' }).click()
   await expect(page.getByText('Backup saved and verified')).toBeVisible()
 })
+
+test.describe('without the service worker, which would answer before the test can', () => {
+  test.use({ serviceWorkers: 'block' })
+  test('Enter in the title reaches the editor even when it loads slowly', async ({ page }) => {
+    let delayed = false
+    await page.route('**/assets/Editor-*.js', async (route) => {
+      delayed = true
+      await new Promise((r) => setTimeout(r, 1500))
+      await route.continue()
+    })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'New page' }).first().click()
+    await page.getByLabel('Page title').fill('Slow')
+    await page.getByLabel('Page title').press('Enter')
+    await expect(editor(page)).toBeFocused()
+    await page.keyboard.type('body text')
+    await expect(editor(page)).toContainText('body text')
+    expect(delayed).toBe(true)
+  })
+})

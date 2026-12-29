@@ -24,6 +24,14 @@ Browser / installed PWA ── http://localhost:8765 ── one Python process (
 `version`), `page_revisions`, `page_links` (explicit links only), `files` (metadata; bytes are
 stored under their SHA-256), `settings` (JSON by key), `search_index` (FTS5, keyed by kind + id).
 
+Migration 0002 adds `projects`, `milestones`, `tasks` (subtasks through `parent_id`, board order in
+`position`), `task_dependencies`, `task_pages` and `project_pages`, `task_completions` (what undo
+restores), `tags` and `entity_tags`, `calendar_events` and `activity`.
+
+Dates without a time are stored as plain dates, so they never shift with the time zone. Repeats are
+RRULEs from a supported subset, expanded on request in the event's own time zone, so a 9:00 meeting
+stays at 9:00 across daylight saving. Completing a repeating task moves it to its next date.
+
 Trash is a soft delete: `deleted_root_id` records which deletion trashed a page, so restoring
 brings back exactly that set. Tables for later modules arrive with those modules.
 

@@ -6,10 +6,14 @@ import { createBrowserRouter, Link } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { registerSW } from 'virtual:pwa-register'
 
+import { CalendarPage } from '@/features/calendar/CalendarPage'
 import { HomePage } from '@/features/home/HomePage'
 import { PageView } from '@/features/pages/PageView'
 import { TrashPage } from '@/features/pages/TrashPage'
+import { ProjectPage } from '@/features/projects/ProjectPage'
+import { ProjectsPage } from '@/features/projects/ProjectsPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { TasksPage } from '@/features/tasks/TasksPage'
 import { AppShell } from '@/layouts/AppShell'
 import { TopBar } from '@/layouts/TopBar'
 import { useUi } from '@/stores/ui'
@@ -28,6 +32,10 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/pages/:pageId', element: <PageView /> },
+      { path: '/tasks', element: <TasksPage /> },
+      { path: '/projects', element: <ProjectsPage /> },
+      { path: '/projects/:projectId', element: <ProjectPage /> },
+      { path: '/calendar', element: <CalendarPage /> },
       { path: '/trash', element: <TrashPage /> },
       { path: '/settings', element: <SettingsPage /> },
       {

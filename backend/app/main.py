@@ -7,7 +7,7 @@ from logging.handlers import RotatingFileHandler
 from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse
 
-from app.api import pages, system
+from app.api import pages, system, work
 from app.core.config import Config, get_config
 from app.core.db import Database
 from app.core.errors import error_response, install_error_handlers
@@ -53,8 +53,15 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.add_middleware(LocalGuard, allowed_hosts=config.allowed_hosts)
 
     api = APIRouter(prefix="/api/v1")
-    for module in (pages, system):
-        api.include_router(module.router)
+    for router in (
+        pages.router,
+        system.router,
+        work.tasks_api,
+        work.projects_api,
+        work.calendar_api,
+        work.other_api,
+    ):
+        api.include_router(router)
     app.include_router(api)
 
     @app.get("/{path:path}", include_in_schema=False)

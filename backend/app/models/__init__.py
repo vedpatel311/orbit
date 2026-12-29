@@ -1,3 +1,33 @@
 from app.models.core import File, Page, PageLink, PageRevision, Setting
+from app.models.work import (
+    Activity,
+    CalendarEvent,
+    EntityTag,
+    Milestone,
+    Project,
+    ProjectPage,
+    Tag,
+    Task,
+    TaskCompletion,
+    TaskDependency,
+    TaskPage,
+)
 
-__all__ = ["File", "Page", "PageLink", "PageRevision", "Setting"]
+__all__ = [
+    "Activity",
+    "CalendarEvent",
+    "EntityTag",
+    "File",
+    "Milestone",
+    "Page",
+    "PageLink",
+    "PageRevision",
+    "Project",
+    "ProjectPage",
+    "Setting",
+    "Tag",
+    "Task",
+    "TaskCompletion",
+    "TaskDependency",
+    "TaskPage",
+]

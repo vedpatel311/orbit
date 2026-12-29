@@ -43,6 +43,110 @@ export type Preferences = {
   display_name: string
   theme: Theme
   editor_width: 'normal' | 'wide'
+  week_start: 'monday' | 'sunday'
+  home_hidden: HomeSection[]
 }
 export type Backup = { name: string; size: number; created_at: string }
 export type Health = { status: string; version: string; pages: number; data_dir: string }
+
+export type TaskStatus = 'todo' | 'in_progress' | 'done'
+export type Task = {
+  id: string
+  title: string
+  description: string
+  status: TaskStatus
+  priority: number
+  start_date: string | null
+  due_date: string | null
+  estimate_minutes: number | null
+  recurrence: string | null
+  position: number
+  project_id: string | null
+  milestone_id: string | null
+  parent_id: string | null
+  completed_at: string | null
+  created_at: string
+  updated_at: string
+  tags: string[]
+  subtask_total: number
+  subtask_done: number
+  depends_on: string[]
+  blocked: boolean
+  page_ids: string[]
+}
+export type TaskInput = Partial<
+  Omit<
+    Task,
+    | 'id'
+    | 'position'
+    | 'completed_at'
+    | 'created_at'
+    | 'updated_at'
+    | 'subtask_total'
+    | 'subtask_done'
+    | 'blocked'
+  >
+>
+export type ParsedTask = Pick<Task, 'title' | 'due_date' | 'priority' | 'tags' | 'recurrence'>
+export type Completion = { id: string; due_date: string | null; completed_at: string }
+
+export type ProjectStatus = 'planned' | 'active' | 'paused' | 'completed'
+export type Project = {
+  id: string
+  name: string
+  summary: string
+  objectives: string
+  status: ProjectStatus
+  start_date: string | null
+  due_date: string | null
+  created_at: string
+  updated_at: string
+  task_total: number
+  task_done: number
+  milestone_total: number
+  milestone_done: number
+  progress: number | null
+}
+export type Milestone = {
+  id: string
+  title: string
+  due_date: string | null
+  completed_at: string | null
+}
+export type ProjectDetail = Project & {
+  milestones: Milestone[]
+  pages: Pick<PageSummary, 'id' | 'title' | 'icon'>[]
+}
+export type Activity = {
+  id: string
+  kind: string
+  entity_id: string
+  action: string
+  title: string
+  created_at: string
+}
+
+export type CalendarEvent = {
+  id: string
+  title: string
+  description: string
+  location: string
+  all_day: boolean
+  start_date: string | null
+  end_date: string | null
+  starts_at: string | null
+  ends_at: string | null
+  timezone: string
+  recurrence: string | null
+  task_id: string | null
+}
+export type Occurrence = CalendarEvent & { occurrence: string }
+export type EventInput = Partial<Omit<CalendarEvent, 'id'>>
+
+export type TrashItem = {
+  kind: 'task' | 'project' | 'event'
+  id: string
+  title: string
+  deleted_at: string
+}
+export type HomeSection = 'today' | 'deadlines' | 'projects' | 'recent' | 'favourites'

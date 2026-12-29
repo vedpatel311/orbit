@@ -97,18 +97,25 @@ class SearchHit(BaseModel):
     snippet: str
 
 
+HomeSection = Literal["today", "deadlines", "projects", "recent", "favourites"]
+
+
 class Preferences(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     display_name: str = Field(default="", max_length=80)
     theme: Literal["system", "light", "dark"] = "system"
     editor_width: Literal["normal", "wide"] = "normal"
+    week_start: Literal["monday", "sunday"] = "monday"
+    home_hidden: list[HomeSection] = []
 
 
 class PreferencesPatch(In):
     display_name: str | None = Field(default=None, max_length=80)
     theme: Literal["system", "light", "dark"] | None = None
     editor_width: Literal["normal", "wide"] | None = None
+    week_start: Literal["monday", "sunday"] | None = None
+    home_hidden: list[HomeSection] | None = None
 
 
 class BackupOut(BaseModel):

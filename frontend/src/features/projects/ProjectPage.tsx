@@ -1,0 +1,434 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, Ellipsis, FilePlus2, Plus, Trash2, X } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+
+import { Progress, Tabs, TextArea } from '@/components/fields'
+import { PageIcon } from '@/components/PageIcon'
+import { Empty, IconButton, Menu, Problem } from '@/components/ui'
+import { usePages } from '@/features/pages/usePages'
+import { Board } from '@/features/tasks/Board'
+import { QuickAdd } from '@/features/tasks/QuickAdd'
+import { DateField, LinkedRow, Links } from '@/features/tasks/TaskPanel'
+import { TaskRow } from '@/features/tasks/TaskRow'
+import { byUrgency } from '@/features/tasks/TasksPage'
+import { TopBar } from '@/layouts/TopBar'
+import { api } from '@/services/api'
+import { useUi } from '@/stores/ui'
+import type { Milestone, ProjectDetail, Task } from '@/types'
+import { cx, pageTitle, timeAgo } from '@/utils'
+import { daysBetween, dueLabel, today } from '@/utils/dates'
+
+import { progressText, StatusSelect, useProjectUpdate } from './ProjectsPage'
+
+const VIEWS = { list: 'List', board: 'Board', timeline: 'Timeline' }
+type View = keyof typeof VIEWS
+
+export function ProjectPage() {
+  const { projectId = '' } = useParams()
+  const project = useQuery({
+    queryKey: ['project', projectId],
+    queryFn: () => api.project(projectId),
+  })
+  const crumbs = [{ label: 'Projects', to: '/projects' }]
+  if (project.error) {
+    return (
+      <>
+        <TopBar crumbs={crumbs} />
+        <Problem error={project.error} />
+      </>
+    )
+  }
+  if (!project.data) return <TopBar crumbs={crumbs} />
+  return <Loaded key={projectId} project={project.data} />
+}
+
+function useProjectChange() {
+  const client = useQueryClient()
+  const toast = useUi((s) => s.toast)
+  return useMutation({
+    mutationFn: (run: () => Promise<unknown>) => run(),
+    onSettled: () => {
+      for (const key of ['project', 'projects', 'pages', 'trash-items', 'tasks'])
+        void client.invalidateQueries({ queryKey: [key] })
+    },
+    onError: (e) => toast(e.message, { tone: 'error' }),
+  }).mutate
+}
+
+function Loaded({ project }: { project: ProjectDetail }) {
+  const update = useProjectUpdate()
+  const change = useProjectChange()
+  const navigate = useNavigate()
+  const toast = useUi((s) => s.toast)
+  const { data: pages = [] } = usePages()
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('view') as View
+  const view: View = requested in VIEWS ? requested : 'list'
+  const { data: tasks = [] } = useQuery({
+    queryKey: ['tasks', 'project', project.id],
+    queryFn: () => api.tasks({ scope: 'all', project_id: project.id }),
+  })
+  const linked = project.pages.map((p) => p.id)
+
+  const newNote = () =>
+    change(async () => {
+      const page = await api.createPage({ title: `${project.name} notes` })
+      await api.setProjectPages(project.id, [...linked, page.id])
+      navigate(`/pages/${page.id}`)
+    })
+
+  return (
+    <>
+      <TopBar
+        crumbs={[{ label: 'Projects', to: '/projects' }]}
+        current={project.name}
+        actions={
+          <Menu
+            align="end"
+            trigger={<IconButton icon={Ellipsis} label="Project actions" tip={false} />}
+            items={[
+              { label: 'New project note', icon: FilePlus2, onSelect: newNote },
+              'separator',
+              {
+                label: 'Move to trash',
+                icon: Trash2,
+                danger: true,
+                onSelect: () =>
+                  change(async () => {
+                    await api.deleteProject(project.id)
+                    navigate('/projects')
+                    toast('Project moved to trash. Its tasks are still in your task list.', {
+                      action: {
+                        label: 'Undo',
+                        run: () =>
+                          change(() => api.restoreItem({ kind: 'project', id: project.id })),
+                      },
+                    })
+                  }),
+              },
+            ]}
+          />
+        }
+      />
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-5xl px-8 pt-8 pb-20">
+          <TextArea
+            singleLine
+            label="Project name"
+            value={project.name}
+            onSave={(name) => update.mutate({ id: project.id, name })}
+            className="font-serif text-3xl font-semibold tracking-tight"
+          />
+          <TextArea
+            label="Summary"
+            placeholder="What is this project about?"
+            value={project.summary}
+            onSave={(summary) => update.mutate({ id: project.id, summary })}
+            className="mt-1 text-soft"
+          />
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-faint">
+            <StatusSelect project={project} />
+            <span className="flex items-center gap-2">
+              Starts
+              <DateField
+                label="Start date"
+                value={project.start_date}
+                onSave={(start_date) => update.mutate({ id: project.id, start_date })}
+              />
+            </span>
+            <span className="flex items-center gap-2">
+              Due
+              <DateField
+                label="Due date"
+                value={project.due_date}
+                onSave={(due_date) => update.mutate({ id: project.id, due_date })}
+              />
+            </span>
+          </div>
+          {project.progress !== null && (
+            <div className="mt-5 max-w-md">
+              <Progress value={project.progress} label="Project progress" />
+              <p className="mt-1.5 text-xs text-faint">{progressText(project)} done</p>
+            </div>
+          )}
+
+          <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_260px]">
+            <div className="min-w-0">
+              <div className="mb-3 flex items-center">
+                <h2 className="flex-1 text-[15px] font-semibold">Tasks</h2>
+                <Tabs
+                  label="Task view"
+                  value={view}
+                  options={VIEWS}
+                  onChange={(next) => setParams({ view: next }, { replace: true })}
+                />
+              </div>
+              {view !== 'timeline' && (
+                <QuickAdd defaults={{ project_id: project.id }} placeholder="Add a task" />
+              )}
+              {view === 'list' && <TaskList tasks={tasks} />}
+              {view === 'board' && (
+                <div className="mt-4">
+                  <Board tasks={tasks} showProject={false} />
+                </div>
+              )}
+              {view === 'timeline' && <Timeline project={project} tasks={tasks} />}
+            </div>
+            <div>
+              <section>
+                <h3 className="text-xs font-medium text-faint">Objectives</h3>
+                <TextArea
+                  label="Objectives"
+                  placeholder="What does success look like?"
+                  value={project.objectives}
+                  onSave={(objectives) => update.mutate({ id: project.id, objectives })}
+                  className="mt-1 text-[13px]"
+                />
+              </section>
+              <Milestones project={project} change={change} />
+              <Links
+                title="Pages"
+                add="Link a page"
+                options={pages
+                  .filter((p) => !linked.includes(p.id))
+                  .map((p) => ({ id: p.id, label: pageTitle(p) }))}
+                onAdd={(id) => change(() => api.setProjectPages(project.id, [...linked, id]))}
+              >
+                {project.pages.map((p) => (
+                  <LinkedRow
+                    key={p.id}
+                    label={pageTitle(p)}
+                    onRemove={() =>
+                      change(() =>
+                        api.setProjectPages(
+                          project.id,
+                          linked.filter((id) => id !== p.id),
+                        ),
+                      )
+                    }
+                  >
+                    <Link to={`/pages/${p.id}`} className="flex min-w-0 items-center gap-2">
+                      <PageIcon name={p.icon} />
+                      <span className="truncate">{pageTitle(p)}</span>
+                    </Link>
+                  </LinkedRow>
+                ))}
+              </Links>
+              <ActivityList projectId={project.id} stamp={tasks} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function TaskList({ tasks }: { tasks: Task[] }) {
+  const top = tasks.filter((t) => !t.parent_id)
+  const open = top.filter((t) => t.status !== 'done').sort(byUrgency)
+  const done = top.filter((t) => t.status === 'done')
+  return (
+    <>
+      <ul className="-mx-2 mt-3">
+        {open.map((t) => (
+          <TaskRow key={t.id} task={t} showProject={false} />
+        ))}
+      </ul>
+      {!top.length && <Empty title="No tasks in this project yet" />}
+      {done.length > 0 && (
+        <details className="mt-4">
+          <summary className="text-[13px] text-faint">{done.length} completed</summary>
+          <ul className="-mx-2 mt-1">
+            {done.map((t) => (
+              <TaskRow key={t.id} task={t} showProject={false} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  )
+}
+
+function Milestones({
+  project,
+  change,
+}: {
+  project: ProjectDetail
+  change: (run: () => Promise<unknown>) => void
+}) {
+  const [title, setTitle] = useState('')
+  const set = (m: Milestone, body: Parameters<typeof api.updateMilestone>[2]) =>
+    change(() => api.updateMilestone(project.id, m.id, body))
+  return (
+    <section className="mt-6">
+      <h3 className="text-xs font-medium text-faint">Milestones</h3>
+      <ul className="mt-1">
+        {project.milestones.map((m) => (
+          <li key={m.id} className="group flex items-start gap-2.5 py-1.5 text-[13px]">
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={!!m.completed_at}
+              aria-label={`Reach ${m.title}`}
+              onClick={() => set(m, { completed: !m.completed_at })}
+              className={cx(
+                'mt-1 flex size-3.5 shrink-0 rotate-45 items-center justify-center rounded-[3px] border-[1.5px]',
+                m.completed_at ? 'border-accent bg-accent text-on-accent' : 'border-faint',
+              )}
+            >
+              {m.completed_at && <Check size={9} strokeWidth={4} className="-rotate-45" />}
+            </button>
+            <div className="min-w-0 flex-1">
+              <TextArea
+                singleLine
+                label="Milestone title"
+                value={m.title}
+                onSave={(next) => set(m, { title: next })}
+                className={m.completed_at ? 'text-faint line-through' : undefined}
+              />
+              <DateField
+                label={`Due date of ${m.title}`}
+                value={m.due_date}
+                onSave={(due_date) => set(m, { due_date })}
+              />
+            </div>
+            <IconButton
+              icon={X}
+              label={`Delete milestone ${m.title}`}
+              tip={false}
+              className="size-6 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              onClick={() => change(() => api.deleteMilestone(project.id, m.id))}
+            />
+          </li>
+        ))}
+      </ul>
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!title.trim()) return
+          change(() => api.addMilestone(project.id, { title }))
+          setTitle('')
+        }}
+      >
+        <Plus size={14} className="text-faint" />
+        <input
+          aria-label="Add a milestone"
+          placeholder="Add a milestone"
+          maxLength={300}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="h-8 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
+        />
+      </form>
+    </section>
+  )
+}
+
+/** Everything with a date, on one shared axis. */
+function Timeline({ project, tasks }: { project: ProjectDetail; tasks: Task[] }) {
+  const rows = [
+    ...tasks
+      .filter((t) => !t.parent_id && (t.due_date || t.start_date))
+      .map((t) => ({
+        id: t.id,
+        label: t.title,
+        from: t.start_date ?? t.due_date!,
+        to: t.due_date ?? t.start_date!,
+        done: t.status === 'done',
+        point: false,
+      })),
+    ...project.milestones
+      .filter((m) => m.due_date)
+      .map((m) => ({
+        id: m.id,
+        label: m.title,
+        from: m.due_date!,
+        to: m.due_date!,
+        done: !!m.completed_at,
+        point: true,
+      })),
+  ].sort((a, b) => a.from.localeCompare(b.from))
+  if (!rows.length)
+    return (
+      <Empty title="Nothing to plot yet">Tasks and milestones appear once they have dates.</Empty>
+    )
+  const marks = [
+    ...rows.flatMap((r) => [r.from, r.to]),
+    ...[project.start_date, project.due_date].filter((d) => d !== null),
+    today(),
+  ].sort()
+  const first = marks[0]!
+  const span = Math.max(1, daysBetween(first, marks.at(-1)!) + 1)
+  const at = (iso: string) => (daysBetween(first, iso) / span) * 100
+  return (
+    <div className="relative mt-2">
+      <div className="mb-1 ml-[36%] flex justify-between text-xs text-faint">
+        <span>{dueLabel(first)}</span>
+        <span>{dueLabel(marks.at(-1)!)}</span>
+      </div>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.id} className="flex h-8 items-center text-[13px]">
+            <span className={cx('w-[36%] truncate pr-3', r.done && 'text-faint line-through')}>
+              {r.label}
+            </span>
+            <span className="relative h-full flex-1 border-l border-line">
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 w-px bg-accent/50"
+                style={{ left: `${at(today())}%` }}
+              />
+              <span
+                title={
+                  r.from === r.to ? dueLabel(r.to) : `${dueLabel(r.from)} to ${dueLabel(r.to)}`
+                }
+                className={cx(
+                  'absolute top-1/2 -translate-y-1/2',
+                  r.point ? 'size-2.5 rotate-45 rounded-[2px]' : 'h-3 min-w-2 rounded-sm',
+                  r.done ? 'bg-faint/50' : r.to < today() ? 'bg-danger' : 'bg-accent',
+                )}
+                style={{
+                  left: `${at(r.from)}%`,
+                  width: r.point ? undefined : `${((daysBetween(r.from, r.to) + 1) / span) * 100}%`,
+                }}
+              />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+const VERBS: Record<string, string> = {
+  created: 'Added',
+  completed: 'Completed',
+  reopened: 'Reopened',
+  active: 'Started',
+  planned: 'Back to planned:',
+  paused: 'Paused',
+}
+
+function ActivityList({ projectId, stamp }: { projectId: string; stamp: unknown }) {
+  const { data = [] } = useQuery({
+    // Tasks changing means there may be new activity to show.
+    queryKey: ['project', projectId, 'activity', stamp],
+    queryFn: () => api.projectActivity(projectId),
+    placeholderData: (old) => old,
+  })
+  return (
+    <section className="mt-6">
+      <h3 className="text-xs font-medium text-faint">Activity</h3>
+      <ul className="mt-1.5 space-y-1.5 text-[13px]">
+        {data.slice(0, 12).map((a) => (
+          <li key={a.id} className="text-soft">
+            {VERBS[a.action] ?? a.action} {a.title}
+            <span className="block text-xs text-faint">{timeAgo(a.created_at)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

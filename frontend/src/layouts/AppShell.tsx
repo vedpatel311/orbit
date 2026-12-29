@@ -5,6 +5,7 @@ import { Outlet } from 'react-router'
 import { Toasts } from '@/components/Toasts'
 import { CommandPalette } from '@/features/palette/CommandPalette'
 import { usePageActions } from '@/features/pages/usePages'
+import { TaskPanel } from '@/features/tasks/TaskPanel'
 import { useApplyTheme } from '@/features/settings/usePreferences'
 import { useUi } from '@/stores/ui'
 
@@ -41,6 +42,7 @@ export function AppShell() {
         <main className="flex min-w-0 flex-1 flex-col">
           <Outlet />
         </main>
+        <TaskPanel />
       </div>
       <CommandPalette />
       <Toasts />

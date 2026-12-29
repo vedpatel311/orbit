@@ -1,23 +1,39 @@
 import { useMutation } from '@tanstack/react-query'
-import { CornerDownLeft, FileUp, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { CornerDownLeft, FileUp, Plus, SlidersHorizontal } from 'lucide-react'
+import { Popover } from 'radix-ui'
+import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 
+import { Progress } from '@/components/fields'
 import { PageIcon } from '@/components/PageIcon'
-import { Button, Empty, Problem } from '@/components/ui'
+import { Button, Empty, IconButton, Problem } from '@/components/ui'
+import { useEvents } from '@/features/calendar/useCalendar'
 import { usePageActions, usePages } from '@/features/pages/usePages'
-import { usePreferences } from '@/features/settings/usePreferences'
+import { progressText } from '@/features/projects/ProjectsPage'
+import { usePreferences, useUpdatePreferences } from '@/features/settings/usePreferences'
+import { TaskRow } from '@/features/tasks/TaskRow'
+import { byUrgency } from '@/features/tasks/TasksPage'
+import { useActiveTasks, useProjects } from '@/features/tasks/useTasks'
 import { TopBar } from '@/layouts/TopBar'
 import { api } from '@/services/api'
 import { useUi } from '@/stores/ui'
-import type { PageSummary } from '@/types'
+import type { HomeSection, PageSummary } from '@/types'
 import { pageTitle, timeAgo } from '@/utils'
+import { addDays, formatTime, today } from '@/utils/dates'
 
 function greeting(hour: number) {
   if (hour < 5) return 'Good night'
   if (hour < 12) return 'Good morning'
   if (hour < 18) return 'Good afternoon'
   return 'Good evening'
+}
+
+const SECTIONS: Record<HomeSection, string> = {
+  today: 'Today',
+  deadlines: 'Coming up',
+  projects: 'Active projects',
+  recent: 'Recently opened',
+  favourites: 'Favourites',
 }
 
 export function HomePage() {
@@ -31,12 +47,39 @@ export function HomePage() {
     .slice(0, 8)
   const favorites = (pages.data ?? []).filter((p) => p.is_favorite).slice(0, 8)
   const name = preferences?.display_name
+  const hidden = preferences?.home_hidden ?? []
+
+  const content: Record<HomeSection, ReactNode> = {
+    today: <Today />,
+    deadlines: <Deadlines />,
+    projects: <ActiveProjects />,
+    recent: (
+      <PageList pages={recent} when>
+        <Empty title="Nothing opened yet">
+          <p>Pages you open will be listed here.</p>
+          <div className="mt-3 flex gap-2">
+            <Button onClick={() => create.mutate(null)}>
+              <Plus size={14} /> New page
+            </Button>
+            <ImportButton />
+          </div>
+        </Empty>
+      </PageList>
+    ),
+    favourites: (
+      <PageList pages={favorites}>
+        <Empty title="No favourites yet">
+          Use the star at the top of a page to keep it here and in the sidebar.
+        </Empty>
+      </PageList>
+    ),
+  }
 
   return (
     <>
-      <TopBar current="Home" />
+      <TopBar current="Home" actions={<Customise hidden={hidden} />} />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-8 pt-12 pb-20">
+        <div className="mx-auto max-w-4xl px-8 pt-12 pb-20">
           <p className="text-soft">
             {now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
@@ -45,30 +88,160 @@ export function HomePage() {
             {name && `, ${name}`}
           </h1>
           <QuickCapture />
-          {pages.error && <Problem error={pages.error} retry={() => pages.refetch()} />}
-          {pages.data && (
-            <div className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2">
-              <PageList title="Recently opened" pages={recent} when>
-                <Empty title="Nothing opened yet">
-                  <p>Pages you open will be listed here.</p>
-                  <div className="mt-3 flex gap-2">
-                    <Button onClick={() => create.mutate(null)}>
-                      <Plus size={14} /> New page
-                    </Button>
-                    <ImportButton />
-                  </div>
-                </Empty>
-              </PageList>
-              <PageList title="Favourites" pages={favorites}>
-                <Empty title="No favourites yet">
-                  Use the star at the top of a page to keep it here and in the sidebar.
-                </Empty>
-              </PageList>
-            </div>
+          {pages.error ? (
+            <Problem error={pages.error} retry={() => pages.refetch()} />
+          ) : (
+            pages.data && (
+              <div className="mt-10 grid gap-x-12 gap-y-9 sm:grid-cols-2">
+                {(Object.keys(SECTIONS) as HomeSection[])
+                  .filter((key) => !hidden.includes(key))
+                  .map((key) => (
+                    <section key={key} aria-label={SECTIONS[key]} className="min-w-0">
+                      <h2 className="border-b border-line pb-2 text-[13px] font-semibold">
+                        {SECTIONS[key]}
+                      </h2>
+                      {content[key]}
+                    </section>
+                  ))}
+              </div>
+            )
           )}
         </div>
       </div>
     </>
+  )
+}
+
+function Customise({ hidden }: { hidden: HomeSection[] }) {
+  const update = useUpdatePreferences()
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <IconButton icon={SlidersHorizontal} label="Choose sections" tip={false} />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={4}
+          className="animate-pop z-50 w-52 rounded-lg border border-line bg-raised p-2 shadow-pop"
+        >
+          {(Object.entries(SECTIONS) as [HomeSection, string][]).map(([key, label]) => (
+            <label
+              key={key}
+              className="flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] hover:bg-hover"
+            >
+              <input
+                type="checkbox"
+                className="accent-accent"
+                checked={!hidden.includes(key)}
+                onChange={(e) =>
+                  update.mutate({
+                    home_hidden: e.target.checked
+                      ? hidden.filter((k) => k !== key)
+                      : [...hidden, key],
+                  })
+                }
+              />
+              {label}
+            </label>
+          ))}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
+
+function Today() {
+  const { data: tasks } = useActiveTasks()
+  const day = today()
+  const { data: events = [] } = useEvents(day, day)
+  if (!tasks) return null
+  const due = tasks
+    .filter((t) => t.status !== 'done' && !t.parent_id && t.due_date && t.due_date <= day)
+    .sort(byUrgency)
+  if (!due.length && !events.length) return <Empty title="Nothing planned for today" />
+  return (
+    <>
+      <ul className="mt-1.5">
+        {events.map((e) => (
+          <li key={e.id + e.occurrence}>
+            <Link
+              to={`/calendar?view=day&date=${day}`}
+              className="flex h-8 items-center gap-3 rounded-md text-[13px] hover:bg-hover"
+            >
+              <span className="w-16 text-xs text-faint">
+                {e.all_day ? 'All day' : formatTime(e.starts_at!)}
+              </span>
+              <span className="truncate">{e.title}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <ul className="-mx-2">
+        {due.slice(0, 8).map((t) => (
+          <TaskRow key={t.id} task={t} showProject={false} />
+        ))}
+      </ul>
+      {due.length > 8 && (
+        <Link to="/tasks?view=today" className="text-[13px] text-faint hover:text-ink">
+          {due.length - 8} more
+        </Link>
+      )}
+    </>
+  )
+}
+
+function Deadlines() {
+  const { data: tasks } = useActiveTasks()
+  if (!tasks) return null
+  const day = today()
+  const soon = tasks
+    .filter((t) => t.status !== 'done' && !t.parent_id && t.due_date)
+    .filter((t) => t.due_date! > day && t.due_date! <= addDays(day, 14))
+    .sort(byUrgency)
+    .slice(0, 8)
+  if (!soon.length) return <Empty title="No deadlines in the next two weeks" />
+  return (
+    <ul className="-mx-2 mt-1">
+      {soon.map((t) => (
+        <TaskRow key={t.id} task={t} />
+      ))}
+    </ul>
+  )
+}
+
+function ActiveProjects() {
+  const { data: projects } = useProjects()
+  if (!projects) return null
+  const active = projects.filter((p) => p.status === 'active').slice(0, 6)
+  if (!active.length) {
+    return (
+      <Empty title="No active projects">
+        <Link to="/projects" className="underline underline-offset-2">
+          Open Projects
+        </Link>{' '}
+        to start one.
+      </Empty>
+    )
+  }
+  return (
+    <ul className="-mx-2 mt-1">
+      {active.map((p) => (
+        <li key={p.id}>
+          <Link to={`/projects/${p.id}`} className="block rounded-md px-2 py-2 hover:bg-hover">
+            <span className="flex text-[13px]">
+              <span className="flex-1 truncate">{p.name}</span>
+              <span className="text-xs text-faint">{progressText(p)}</span>
+            </span>
+            {p.progress !== null && (
+              <span className="mt-1.5 block">
+                <Progress value={p.progress} label={`Progress of ${p.name}`} />
+              </span>
+            )}
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -168,34 +341,29 @@ function ImportButton() {
 }
 
 function PageList({
-  title,
   pages,
   when,
   children,
 }: {
-  title: string
   pages: PageSummary[]
   when?: boolean
-  children: React.ReactNode
+  children: ReactNode
 }) {
+  if (!pages.length) return children
   return (
-    <section>
-      <h2 className="border-b border-line pb-2 text-[13px] font-semibold">{title}</h2>
-      {pages.length === 0 && children}
-      <ul className="-mx-2 mt-1">
-        {pages.map((p) => (
-          <li key={p.id}>
-            <Link
-              to={`/pages/${p.id}`}
-              className="flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] hover:bg-hover"
-            >
-              <PageIcon name={p.icon} />
-              <span className="flex-1 truncate">{pageTitle(p)}</span>
-              {when && <span className="text-xs text-faint">{timeAgo(p.last_opened_at!)}</span>}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ul className="-mx-2 mt-1">
+      {pages.map((p) => (
+        <li key={p.id}>
+          <Link
+            to={`/pages/${p.id}`}
+            className="flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] hover:bg-hover"
+          >
+            <PageIcon name={p.icon} />
+            <span className="flex-1 truncate">{pageTitle(p)}</span>
+            {when && <span className="text-xs text-faint">{timeAgo(p.last_opened_at!)}</span>}
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }

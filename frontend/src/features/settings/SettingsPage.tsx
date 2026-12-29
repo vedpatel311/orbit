@@ -81,6 +81,14 @@ function General({ preferences }: { preferences: Preferences }) {
           onChange={(theme) => update.mutate({ theme })}
         />
       </Row>
+      <Row label="Week starts on">
+        <Choice
+          label="Week starts on"
+          value={preferences.week_start}
+          options={{ monday: 'Monday', sunday: 'Sunday' }}
+          onChange={(week_start) => update.mutate({ week_start })}
+        />
+      </Row>
       <Row label="Page width">
         <Choice
           label="Page width"
@@ -162,7 +170,8 @@ function Backups() {
     <Section title="Backups">
       <div className="flex items-center gap-6">
         <p className="flex-1 text-[13px] text-soft">
-          A backup holds every page, version and uploaded file. To restore one, stop Orbit and run{' '}
+          A backup holds every page, version, task, project, event and uploaded file. To restore
+          one, stop Orbit and run{' '}
           <code className="rounded bg-hover px-1 py-0.5 font-mono text-xs">scripts/restore.sh</code>
           .
         </p>

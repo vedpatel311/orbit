@@ -2,9 +2,9 @@
 
 *Everything revolves around you.*
 
-Orbit is a private workspace that runs entirely on your own computer: nested pages, a block editor,
-search, version history and backups. Local AI, tasks, agents and automations are being added in
-phases; [ROADMAP.md](ROADMAP.md) says what exists today.
+Orbit is a private workspace that runs entirely on your own computer: nested pages with a block
+editor, tasks, projects, a calendar, search, version history and backups. Local AI, agents and
+automations are being added.
 
 ## Try it
 
@@ -57,7 +57,15 @@ Orbit only accepts connections from this computer and sends no usage data.
 `⌘K` search and commands, `⌘J` new page, `⌘\` sidebar. In the editor, `/` inserts a block and
 `@` links a page.
 
+Tasks understand plain words: `Send draft friday 3h #work !high`, or `Water plants every monday`.
+
 ## Development
 
-See [CLAUDE.md](CLAUDE.md) for commands and conventions, [ARCHITECTURE.md](ARCHITECTURE.md) for
-the design and [DECISIONS.md](DECISIONS.md) for the reasons behind it.
+[ARCHITECTURE.md](ARCHITECTURE.md) explains the design.
+
+```bash
+./scripts/dev.sh                                          # reloads on http://localhost:5173
+cd backend && .venv/bin/python -m pytest && .venv/bin/ruff check .
+cd frontend && npm test && npm run typecheck && npm run lint
+cd frontend && npm run build && npx playwright test       # browser tests, with temporary data
+```

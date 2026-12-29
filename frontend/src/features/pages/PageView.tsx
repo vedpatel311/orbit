@@ -67,7 +67,9 @@ function LoadedPage({ page: loaded }: { page: Page }) {
   const [cover, setCover] = useState(loaded.cover_file_id)
   const [showHistory, setShowHistory] = useState(false)
   const saver = useRef<PageSaver | null>(null)
-  const focusEditor = useRef<() => void>(() => {})
+  const focusEditor = useRef<(() => void) | null>(null)
+  // Enter in the title can come before the editor has loaded; it then takes focus once it has.
+  const focusWhenReady = useRef(false)
   const summary = pages.find((p) => p.id === loaded.id) ?? loaded
 
   const patchTree = useCallback(
@@ -129,6 +131,8 @@ function LoadedPage({ page: loaded }: { page: Page }) {
   const reload = () => client.resetQueries({ queryKey: ['page', loaded.id] })
   const setFocus = useCallback((focus: () => void) => {
     focusEditor.current = focus
+    if (focusWhenReady.current) focus()
+    focusWhenReady.current = false
   }, [])
   const setIcon = (icon: string | null) => {
     patchTree({ icon })
@@ -258,6 +262,7 @@ function LoadedPage({ page: loaded }: { page: Page }) {
             aria-label="Page title"
             rows={1}
             autoFocus={isNew}
+            onBlur={() => (focusWhenReady.current = false)}
             maxLength={500}
             placeholder="Untitled"
             value={title}
@@ -269,7 +274,8 @@ function LoadedPage({ page: loaded }: { page: Page }) {
             onKeyDown={(e) => {
               if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'ArrowDown') {
                 e.preventDefault()
-                focusEditor.current()
+                if (focusEditor.current) focusEditor.current()
+                else focusWhenReady.current = true
               }
             }}
             className="field-sizing-content w-full resize-none bg-transparent font-serif text-[34px] leading-tight font-semibold tracking-tight outline-none placeholder:text-faint/50"

@@ -1,6 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Command } from 'cmdk'
 import {
+  CalendarDays,
+  CircleCheck,
+  CirclePlus,
+  Folders,
   FilePlus2,
   House,
   Moon,
@@ -18,9 +22,12 @@ import { PageIcon } from '@/components/PageIcon'
 import { Marked } from '@/components/ui'
 import { usePageActions, usePages } from '@/features/pages/usePages'
 import { useDark, useUpdatePreferences } from '@/features/settings/usePreferences'
+import { useOpenTask, useTaskActions } from '@/features/tasks/useTasks'
 import { api } from '@/services/api'
 import { useUi } from '@/stores/ui'
+import type { SearchHit } from '@/types'
 import { pageTitle, timeAgo } from '@/utils'
+import { toIso } from '@/utils/dates'
 
 type Action = { label: string; words?: string; icon: LucideIcon; keys?: string; run: () => void }
 
@@ -58,6 +65,9 @@ function Palette({ close }: { close: () => void }) {
   const settled = useDebounced(text, 80)
   const { data: pages = [] } = usePages()
   const { create } = usePageActions()
+  const tasks = useTaskActions()
+  const { open: openTask } = useOpenTask()
+  const toast = useUi((s) => s.toast)
   const preferences = useUpdatePreferences()
   const toggleSidebar = useUi((s) => s.toggleSidebar)
   const dark = useDark()
@@ -78,6 +88,14 @@ function Palette({ close }: { close: () => void }) {
       run: () => create.mutate(null),
     },
     { label: 'Go to Home', icon: House, run: () => navigate('/') },
+    { label: 'Go to Tasks', words: 'todo', icon: CircleCheck, run: () => navigate('/tasks') },
+    { label: 'Go to Projects', icon: Folders, run: () => navigate('/projects') },
+    {
+      label: 'Go to Calendar',
+      words: 'events schedule',
+      icon: CalendarDays,
+      run: () => navigate('/calendar'),
+    },
     {
       label: 'Open settings',
       words: 'preferences backup',
@@ -103,10 +121,28 @@ function Palette({ close }: { close: () => void }) {
   const hits = text ? (results.data ?? []) : []
 
   // Results arrive after typing, so the top one is highlighted whenever the list changes.
-  const first = hits[0]?.entity_id ?? (text ? undefined : recent[0]?.id) ?? shown[0]?.label ?? ''
+  const first =
+    hits[0]?.entity_id ?? (text ? undefined : recent[0]?.id) ?? shown[0]?.label ?? 'add-task'
   const listKey = `${text}\n${first}`
   const [choice, setChoice] = useState({ listKey: '', value: '' })
   const selected = choice.listKey === listKey ? choice.value : first
+
+  const addTask = async () => {
+    try {
+      const task = await tasks.create.mutateAsync(await api.parseTask(text))
+      toast(`Added “${task.title}”`, { action: { label: 'Open', run: () => openTask(task.id) } })
+    } catch (error) {
+      toast((error as Error).message, { tone: 'error' })
+    }
+  }
+  const openHit = async (hit: SearchHit) => {
+    if (hit.kind === 'page') return navigate(`/pages/${hit.entity_id}`)
+    if (hit.kind === 'project') return navigate(`/projects/${hit.entity_id}`)
+    if (hit.kind === 'task') return openTask(hit.entity_id)
+    const event = await api.event(hit.entity_id).catch(() => null)
+    const date = event && (event.start_date ?? toIso(new Date(event.starts_at!)))
+    navigate(date ? `/calendar?view=week&date=${date}` : '/calendar')
+  }
 
   const pick = (run: () => void) => () => {
     close()
@@ -129,25 +165,25 @@ function Palette({ close }: { close: () => void }) {
         autoFocus
         value={query}
         onValueChange={setQuery}
-        placeholder="Search pages or run a command"
+        placeholder="Search, run a command or type a new task"
         className="h-12 w-full border-b border-line bg-transparent px-5 text-[15px] outline-none placeholder:text-faint"
       />
       <Command.List className="max-h-[52vh] overflow-y-auto p-2">
-        {text && !results.isFetching && settled === text && (
-          <Command.Empty className="px-3 py-6 text-center text-[13px] text-faint">
-            {results.error ? results.error.message : `Nothing matches “${text}”`}
-          </Command.Empty>
+        {results.error && (
+          <p role="alert" className="px-3 py-3 text-[13px] text-danger">
+            {results.error.message}
+          </p>
         )}
         {hits.length > 0 && (
-          <Command.Group heading="Pages" className={group}>
+          <Command.Group heading="Results" className={group}>
             {hits.map((hit) => (
               <Command.Item
                 key={hit.entity_id}
                 value={hit.entity_id}
-                onSelect={pick(() => navigate(`/pages/${hit.entity_id}`))}
+                onSelect={pick(() => void openHit(hit))}
                 className={item}
               >
-                <PageIcon name={pages.find((p) => p.id === hit.entity_id)?.icon ?? null} />
+                <HitIcon hit={hit} icon={pages.find((p) => p.id === hit.entity_id)?.icon ?? null} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">
                     {hit.title ? <Marked text={hit.title_marked} /> : 'Untitled'}
@@ -178,6 +214,14 @@ function Palette({ close }: { close: () => void }) {
             ))}
           </Command.Group>
         )}
+        {text && (
+          <Command.Group heading="Create" className={group}>
+            <Command.Item value="add-task" onSelect={pick(() => void addTask())} className={item}>
+              <CirclePlus size={15} strokeWidth={1.8} className="text-faint" />
+              <span className="truncate">Add task “{text}”</span>
+            </Command.Item>
+          </Command.Group>
+        )}
         {shown.length > 0 && (
           <Command.Group heading="Commands" className={group}>
             {shown.map((a) => (
@@ -191,5 +235,19 @@ function Palette({ close }: { close: () => void }) {
         )}
       </Command.List>
     </Command>
+  )
+}
+
+const HIT_ICONS: Record<string, LucideIcon> = {
+  task: CircleCheck,
+  project: Folders,
+  event: CalendarDays,
+}
+
+function HitIcon({ hit, icon }: { hit: SearchHit; icon: string | null }) {
+  const Icon = HIT_ICONS[hit.kind]
+  if (!Icon) return <PageIcon name={icon} />
+  return (
+    <Icon size={15} strokeWidth={1.7} role="img" aria-label={hit.kind} className="text-faint" />
   )
 }

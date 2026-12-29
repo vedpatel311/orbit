@@ -1,4 +1,15 @@
-import { House, PanelLeft, Plus, Search, Settings, Trash2, type LucideIcon } from 'lucide-react'
+import {
+  CalendarDays,
+  CircleCheck,
+  Folders,
+  House,
+  PanelLeft,
+  Plus,
+  Search,
+  Settings,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
 
@@ -34,6 +45,9 @@ export function Sidebar() {
           <kbd className="font-sans text-xs text-faint">⌘K</kbd>
         </button>
         <NavRow to="/" icon={House} label="Home" />
+        <NavRow to="/tasks" icon={CircleCheck} label="Tasks" />
+        <NavRow to="/projects" icon={Folders} label="Projects" within />
+        <NavRow to="/calendar" icon={CalendarDays} label="Calendar" />
       </div>
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
         {favorites.length > 0 && (
@@ -103,11 +117,22 @@ function Group({
   )
 }
 
-function NavRow({ to, icon: Icon, label }: { to: string; icon: LucideIcon; label: string }) {
+function NavRow({
+  to,
+  icon: Icon,
+  label,
+  within = false,
+}: {
+  to: string
+  icon: LucideIcon
+  label: string
+  /** Stay highlighted on the pages below this one. */
+  within?: boolean
+}) {
   return (
     <NavLink
       to={to}
-      end
+      end={!within}
       className={({ isActive }) => cx(row, isActive ? 'bg-active font-medium' : 'text-soft')}
     >
       <Icon size={15} strokeWidth={1.8} /> {label}
