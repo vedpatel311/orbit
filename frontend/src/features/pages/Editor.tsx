@@ -4,21 +4,27 @@ import { syntaxHighlighter } from '@blocknote/code-block'
 import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from '@blocknote/core'
 import { BlockNoteView } from '@blocknote/mantine'
 import {
+  FormattingToolbar,
+  FormattingToolbarController,
   getDefaultReactSlashMenuItems,
+  getFormattingToolbarItems,
   SuggestionMenuController,
+  useComponentsContext,
   useCreateBlockNote,
 } from '@blocknote/react'
-import { FilePlus2, Info } from 'lucide-react'
-import { useEffect } from 'react'
+import { FilePlus2, Info, WandSparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 import { PageIcon } from '@/components/PageIcon'
 import { api, fileUrl } from '@/services/api'
+import { useAiStatus } from '@/features/assistant/useAi'
 import { useUi } from '@/stores/ui'
 import type { BlockJson, PageSummary } from '@/types'
 import { pageTitle } from '@/utils'
 
 import { schema } from './schema'
 import { usePageActions, usePages } from './usePages'
+import { WritingHelp, type Passage } from './WritingHelp'
 
 type Props = {
   pageId: string
@@ -49,6 +55,13 @@ export default function Editor({ pageId, content, dark, onChange, onReady }: Pro
     },
   })
 
+  const ai = useAiStatus().data?.settings.enabled ?? false
+  const [passage, setPassage] = useState<Passage | null>(null)
+  const helpWithSelection = () => {
+    const blocks = editor.getSelection()?.blocks ?? [editor.getTextCursorPosition().block]
+    setPassage({ blocks, whole: false, after: blocks.at(-1)!.id })
+  }
+
   useEffect(() => onReady(() => editor.focus()), [editor, onReady])
 
   const mention = (page: Pick<PageSummary, 'id' | 'title'>) =>
@@ -67,6 +80,23 @@ export default function Editor({ pageId, content, dark, onChange, onReady }: Pro
       icon: <Info size={18} />,
       onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: 'callout' }),
     },
+    ...(ai
+      ? [
+          {
+            title: 'Work on this page with AI',
+            subtext: 'Summarise it, find action items and more',
+            aliases: ['ai', 'summarise', 'summarize', 'write', 'actions'],
+            group: 'Orbit',
+            icon: <WandSparkles size={18} />,
+            onItemClick: () =>
+              setPassage({
+                blocks: editor.document,
+                whole: true,
+                after: editor.getTextCursorPosition().block.id,
+              }),
+          },
+        ]
+      : []),
     {
       title: 'New page inside',
       subtext: 'Create a subpage and link to it',
@@ -89,8 +119,20 @@ export default function Editor({ pageId, content, dark, onChange, onReady }: Pro
       editor={editor}
       theme={dark ? 'dark' : 'light'}
       slashMenu={false}
+      formattingToolbar={false}
       onChange={() => onChange(editor.document as unknown as BlockJson[])}
     >
+      <FormattingToolbarController
+        formattingToolbar={() => (
+          <FormattingToolbar>
+            {ai && <AiButton key="ai" onClick={helpWithSelection} />}
+            {getFormattingToolbarItems()}
+          </FormattingToolbar>
+        )}
+      />
+      {passage && (
+        <WritingHelp editor={editor} passage={passage} onClose={() => setPassage(null)} />
+      )}
       <SuggestionMenuController
         triggerCharacter="/"
         getItems={async (query) => filterSuggestionItems(slashItems(), query)}
@@ -112,5 +154,17 @@ export default function Editor({ pageId, content, dark, onChange, onReady }: Pro
         }
       />
     </BlockNoteView>
+  )
+}
+
+function AiButton({ onClick }: { onClick: () => void }) {
+  const Components = useComponentsContext()!
+  return (
+    <Components.FormattingToolbar.Button
+      label="Work on this with AI"
+      mainTooltip="Work on this with AI"
+      icon={<WandSparkles size={16} />}
+      onClick={onClick}
+    />
   )
 }

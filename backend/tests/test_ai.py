@@ -275,3 +275,32 @@ def test_a_model_that_fails_midway_keeps_the_partial_answer(client, ai, make_pag
     assert got[-2] == {"type": "error", "message": "The local model took too long to answer."}
     stored = client.get(f"/api/v1/ai/conversations/{got[0]['conversation_id']}").json()
     assert (stored[1]["content"], stored[1]["status"]) == ("Your doctor", "failed")
+
+
+# --- writing help
+
+
+def test_writing_help_returns_a_suggestion_and_changes_nothing(client, ai, make_page):
+    page = make_page("Draft", "teh plan")
+    provider = use(ai, FakeProvider("The plan"))
+    got = events(client.post("/api/v1/ai/write", json={"action": "improve", "text": "teh plan"}))
+    assert "".join(e["text"] for e in got) == "The plan"
+    assert "teh plan" in provider.prompts[0][-1]["content"]
+    after = client.get(f"/api/v1/pages/{page['id']}").json()
+    assert (after["version"], after["content"]) == (page["version"], page["content"])
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        ({"action": "improve", "text": "  "}, "no text"),
+        ({"action": "custom", "text": "Hi"}, "Say what to do"),
+        ({"action": "improve", "text": "word " * 9000}, "too long"),
+    ],
+)
+def test_writing_help_refuses_what_it_cannot_do_well(client, ai, body, message):
+    provider = use(ai, FakeProvider())
+    response = client.post("/api/v1/ai/write", json=body)
+    assert response.status_code == 422
+    assert message in response.json()["error"]["message"]
+    assert provider.prompts == []

@@ -22,8 +22,9 @@ from app.schemas.ai import (
     ChatMessageOut,
     ConversationOut,
     PullModel,
+    Write,
 )
-from app.services import assistant
+from app.services import assistant, writing
 
 log = logging.getLogger("orbit")
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -120,6 +121,11 @@ def reindex(ai: Ai, db: Db):
 @router.post("/ask")
 def ask(body: Ask, ai: Ai):
     return stream(assistant.ask(ai, body.question, body.conversation_id))
+
+
+@router.post("/write")
+def write(body: Write, ai: Ai):
+    return stream(writing.write(ai, body.action, body.text, body.instruction))
 
 
 @router.get("/conversations", response_model=list[ConversationOut])

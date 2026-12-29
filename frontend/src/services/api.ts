@@ -209,6 +209,10 @@ export const api = {
       type?: string
       message?: string
     }>('/ai/models', { method: 'POST', body: { name } }),
+  write: (
+    body: { action: T.WritingAction; text: string; instruction?: string },
+    signal: AbortSignal,
+  ) => events<T.AskEvent>('/ai/write', { method: 'POST', body, signal }),
   conversations: () => request<T.Conversation[]>('/ai/conversations'),
   conversation: (id: string) => request<T.ChatMessage[]>(`/ai/conversations/${id}`),
   deleteConversation: (id: string) =>

@@ -219,6 +219,10 @@ select.quiet {
 .answer ol {
   list-style: decimal;
 }
+.answer li:has(> input) {
+  list-style: none;
+  margin-left: -1.3em;
+}
 .answer li + li {
   margin-top: 0.25em;
 }

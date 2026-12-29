@@ -190,3 +190,14 @@ export type AskEvent =
   | { type: 'text'; text: string }
   | { type: 'error'; message: string }
   | { type: 'end'; message_id: string }
+export type WritingAction =
+  | 'summarise'
+  | 'rewrite'
+  | 'improve'
+  | 'explain'
+  | 'expand'
+  | 'shorten'
+  | 'actions'
+  | 'checklist'
+  | 'concepts'
+  | 'custom'

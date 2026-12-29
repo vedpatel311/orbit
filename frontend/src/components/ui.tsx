@@ -83,7 +83,7 @@ export function Dialog({
   title: string
   description?: string
   children?: ReactNode
-  wide?: boolean
+  wide?: boolean | 'medium'
 }) {
   return (
     <RDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
@@ -93,7 +93,7 @@ export function Dialog({
           {...(description ? {} : { 'aria-describedby': undefined })}
           className={cx(
             'animate-pop fixed top-[12vh] left-1/2 z-50 flex max-h-[76vh] w-[calc(100vw-32px)] -translate-x-1/2 flex-col rounded-xl bg-raised shadow-pop outline-none',
-            wide ? 'max-w-4xl' : 'max-w-md',
+            wide === 'medium' ? 'max-w-2xl' : wide ? 'max-w-4xl' : 'max-w-md',
           )}
         >
           <header className="flex items-start gap-4 px-5 pt-4 pb-3">

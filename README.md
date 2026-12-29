@@ -52,7 +52,8 @@ Everything above works without AI. The assistant needs [Ollama](https://ollama.c
    comfortable.
 
 *Ask* then answers from your pages, tasks, projects and calendar, with a link to each source. Small
-models make mistakes, so check the sources. LM Studio, llama.cpp and other servers on this computer
+models make mistakes, so check the sources. In a page, select text and press the wand to fix, shorten,
+summarise or translate it, or to find action items. Nothing changes until you accept the result. LM Studio, llama.cpp and other servers on this computer
 that speak OpenAI's format work too.
 
 Search can also find notes that say the same thing in other words. Run `./scripts/setup.sh --ai`

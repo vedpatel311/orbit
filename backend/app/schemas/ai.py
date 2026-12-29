@@ -40,6 +40,23 @@ class Ask(In):
     conversation_id: str | None = None
 
 
+class Write(In):
+    action: Literal[
+        "summarise",
+        "rewrite",
+        "improve",
+        "explain",
+        "expand",
+        "shorten",
+        "actions",
+        "checklist",
+        "concepts",
+        "custom",
+    ]
+    text: str = Field(max_length=200_000)
+    instruction: str = Field(default="", max_length=1000)
+
+
 class ConversationOut(Out):
     id: str
     title: str
