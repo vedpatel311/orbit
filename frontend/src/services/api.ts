@@ -95,6 +95,7 @@ export const api = {
   deleteForever: (id: string) => request<void>(`/pages/trash/${id}`, { method: 'DELETE' }),
   backlinks: (id: string) =>
     request<Pick<PageSummary, 'id' | 'title' | 'icon'>[]>(`/pages/${id}/backlinks`),
+  graph: () => request<T.Graph>('/graph'),
   connections: (id: string) => request<T.Connections>(`/pages/${id}/connections`),
   setPageTags: (id: string, tags: string[]) =>
     request<string[]>(`/pages/${id}/tags`, { method: 'PUT', body: { tags } }),

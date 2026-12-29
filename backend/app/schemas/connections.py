@@ -41,3 +41,31 @@ class Connections(Out):
     suggested_tags: list[SuggestedTag]
     connected: list[BriefPage]
     related: list[RelatedPage]
+
+
+class GraphNode(Out):
+    id: str
+    kind: Literal["page", "project", "tag"]
+    title: str
+    icon: str | None = None
+    color: str | None = None
+
+
+class GraphEdge(Out):
+    source: str
+    target: str
+    # Everything but "suggested" was made by the user.
+    kind: Literal["link", "connected", "inside", "project", "tag", "suggested"]
+    score: float | None = None
+
+
+class Topic(Out):
+    name: str
+    page_ids: list[str]
+
+
+class Graph(Out):
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+    topics: list[Topic]
+    left_out: int

@@ -14,6 +14,7 @@ import {
   Settings,
   Sun,
   Trash2,
+  Waypoints,
   type LucideIcon,
 } from 'lucide-react'
 import { Dialog } from 'radix-ui'
@@ -105,6 +106,12 @@ function Palette({ close }: { close: () => void }) {
       words: 'events schedule',
       icon: CalendarDays,
       run: () => navigate('/calendar'),
+    },
+    {
+      label: 'Go to Knowledge',
+      words: 'graph map connections',
+      icon: Waypoints,
+      run: () => navigate('/knowledge'),
     },
     {
       label: 'Open settings',

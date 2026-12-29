@@ -10,6 +10,7 @@ import {
   Search,
   Settings,
   Trash2,
+  Waypoints,
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -76,6 +77,7 @@ export function Sidebar() {
         <NavRow to="/tasks" icon={CircleCheck} label="Tasks" count={due} countLabel="due" />
         <NavRow to="/projects" icon={Folders} label="Projects" />
         <NavRow to="/calendar" icon={CalendarDays} label="Calendar" />
+        <NavRow to="/knowledge" icon={Waypoints} label="Knowledge" />
       </div>
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
         {favorites.length > 0 && (

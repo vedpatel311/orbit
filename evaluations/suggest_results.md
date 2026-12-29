@@ -38,3 +38,17 @@ Orbit uses 0.35.
 | 0.4 | 0.38 | 0.15 | 0.21 | 0.65 |
 | 0.5 | 0.29 | 0.10 | 0.15 | 0.65 |
 | 0.6 | 0.50 | 0.05 | 0.09 | 0.90 |
+
+## Topics in the knowledge graph
+
+Counted in pairs of notes that land in the same topic. All notes were used, both to choose the cut-off and to measure, so expect a little less.
+
+Orbit uses 0.2.
+
+| Cut-off | Precision | Recall | F1 | Notes in no topic |
+| --- | --- | --- | --- | --- |
+| 0.1 | 0.15 | 0.32 | 0.20 | 0.07 |
+| 0.15 | 0.24 | 0.17 | 0.20 | 0.15 |
+| 0.2 | 0.47 | 0.15 | 0.23 | 0.40 |
+| 0.25 | 0.27 | 0.05 | 0.09 | 0.53 |
+| 0.3 | 0.50 | 0.05 | 0.09 | 0.70 |

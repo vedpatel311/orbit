@@ -110,3 +110,40 @@ def test_the_model_proposes_tags_only_when_asked_and_nothing_is_saved(client, ai
     ideas = client.post(f"{PAGES}/{rent['id']}/tag-ideas").json()
     assert ideas == ["Finance", "home-life"]
     assert look(client, rent)["tags"] == []
+
+
+def test_the_graph_keeps_what_was_made_apart_from_what_is_suggested(client, ai, trio, make_page):
+    rent, savings, frogs = trio
+    child = make_page("Ponds", "Digging a garden hole and lining it well", parent_id=frogs["id"])
+    project = client.post("/api/v1/projects", json={"name": "Flat"}).json()
+    client.put(f"/api/v1/projects/{project['id']}/pages", json={"page_ids": [rent["id"]]})
+    client.put(f"{PAGES}/{rent['id']}/tags", json={"tags": ["home"]})
+    index_all(ai)
+
+    def edges():
+        graph = client.get("/api/v1/graph").json()
+        titles = {n["id"]: n["title"] for n in graph["nodes"]}
+        found = {frozenset((titles[e["source"]], titles[e["target"]])): e for e in graph["edges"]}
+        return {tuple(sorted(pair)): e["kind"] for pair, e in found.items()}
+
+    made = {("Frogs", "Ponds"): "inside", ("Flat", "Rent"): "project", ("Rent", "home"): "tag"}
+    assert edges() == made | {("Rent", "Savings"): "suggested"}
+    client.put(f"{PAGES}/{rent['id']}/connections/{savings['id']}")
+    assert edges()["Rent", "Savings"] == "connected"
+    client.delete(f"{PAGES}/{rent['id']}/connections/{savings['id']}")
+    body = {"kind": "page", "value": savings["id"]}
+    client.post(f"{PAGES}/{rent['id']}/dismissals", json=body)
+    assert edges() == made
+    client.delete(f"{PAGES}/{child['id']}")
+    assert ("Frogs", "Ponds") not in edges()
+
+
+def test_alike_pages_form_a_topic_named_by_their_words(client, ai, make_page):
+    pytest.importorskip("sklearn")
+    for n in range(3):
+        make_page(f"Bread {n}", "Knead dough, then bake sourdough loaves")
+        make_page(f"Match {n}", "Football players scored several goals")
+    index_all(ai)
+    topics = client.get("/api/v1/graph").json()["topics"]
+    assert [len(t["page_ids"]) for t in topics] == [3, 3]
+    assert "sourdough" in " ".join(t["name"] for t in topics) or "bake" in topics[0]["name"]

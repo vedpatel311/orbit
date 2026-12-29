@@ -59,8 +59,10 @@ accept it. LM Studio, llama.cpp and other servers on this computer that speak Op
 too, except for reading pictures.
 
 With the search model, a page also shows tags that fit and pages that may be related, with the reason.
-In a page's menu, *Find tasks with AI* lists what you still have to do, and a big task can be broken
-into steps. How often they are right is measured in `evaluations/`.
+*Knowledge* draws pages, projects and tags as a map: what you connected as solid lines, Orbit's
+suggestions as dashed ones, and why. In a page's menu, *Find tasks with AI* lists what you still have
+to do, and a big task can be broken into steps. How often all this is right is measured in
+`evaluations/`.
 
 Orbit opens a link in the inbox only when you press *Read this page*.
 

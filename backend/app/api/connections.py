@@ -4,10 +4,17 @@ from fastapi import APIRouter
 
 from app.api.deps import Ai, Db
 from app.core.errors import Invalid
-from app.schemas.connections import Connections, Dismiss, PageTags
-from app.services import connections, pages, tags
+from app.schemas.connections import Connections, Dismiss, Graph, PageTags
+from app.services import connections, graph, pages, tags
 
 router = APIRouter(prefix="/pages/{page_id}", tags=["connections"])
+graph_api = APIRouter(prefix="/graph", tags=["connections"])
+
+
+@graph_api.get("", response_model=Graph)
+def knowledge_graph(db: Db, ai: Ai):
+    wanted = ai.settings().suggest_connections
+    return graph.build(db, ai.active_index() if wanted else None)
 
 
 @router.get("/connections", response_model=Connections)

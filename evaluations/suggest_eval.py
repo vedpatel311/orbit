@@ -12,6 +12,7 @@ import os
 import platform
 import sys
 import tempfile
+from itertools import combinations
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -23,11 +24,12 @@ from search_eval import open_database, ready_model  # noqa: E402
 from sklearn.feature_extraction.text import TfidfVectorizer  # noqa: E402
 from suggest_data import ALONE, SUBJECTS  # noqa: E402
 
-from app.services import connections, search  # noqa: E402
+from app.services import connections, graph, search  # noqa: E402
 from app.services.semantic import SemanticIndex  # noqa: E402
 
 SUBJECT = {note: subject for subject, notes in SUBJECTS.items() for note in notes}
 RELATED_CUTOFFS = (0.15, 0.2, 0.25, 0.3, 0.35, 0.4)
+TOPIC_CUTOFFS = (0.1, 0.15, 0.2, 0.25, 0.3)
 TAG_CUTOFFS = (0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6)
 
 
@@ -47,8 +49,10 @@ def main():
     options.add_argument("--write", action="store_true", help="save the report")
     write = options.parse_args().write
     with tempfile.TemporaryDirectory() as folder:
-        similar, model = by_vectors(Path(folder), Path(os.environ.get("ORBIT_MODELS_DIR", folder)))
-    report = measure({"Meaning (Orbit)": similar, "Shared words": by_words()}, model)
+        similar, topics, model = by_vectors(
+            Path(folder), Path(os.environ.get("ORBIT_MODELS_DIR", folder))
+        )
+    report = measure({"Meaning (Orbit)": similar, "Shared words": by_words()}, topics, model)
     print(report)
     if write:
         (HERE / "suggest_results.md").write_text(report)
@@ -64,7 +68,16 @@ def by_vectors(folder: Path, models: Path):
     while index.step(database):
         pass
     with database.read_session() as db:
-        return {n: index.similar_pages(db, n, -1) for n in NOTES}, embedder.name
+        ids, directions = index.pages(db)
+        topics = {c: together(graph.cluster(ids, directions, c)) for c in TOPIC_CUTOFFS}
+        return {n: index.similar_pages(db, n, -1) for n in NOTES}, topics, embedder.name
+
+
+def together(groups) -> dict[str, float]:
+    """Counts pairs of notes: put together by Orbit, and belonging together by subject."""
+    pairs = lambda sets: {frozenset(p) for g in sets for p in combinations(g, 2)}  # noqa: E731
+    result = rates({"all": pairs(groups)}, {"all": pairs(SUBJECTS.values())})
+    return result | {"empty": 1 - sum(map(len, groups)) / len(NOTES)}
 
 
 def by_words():
@@ -94,7 +107,7 @@ def tags_for(similar, notes, least):
     return found
 
 
-def measure(ways, model) -> str:
+def measure(ways, topics, model) -> str:
     notes = list(NOTES)
     tuning, test = notes[::2], notes[1::2]
     same = {n: {o for o in SUBJECTS.get(SUBJECT.get(n), []) if o != n} for n in notes}
@@ -143,6 +156,19 @@ def measure(ways, model) -> str:
         lines += ["", f"## {title}, chosen on the other {len(tuning)} notes", ""]
         lines += [f"Orbit uses {used}.", "", f"| Cut-off {head}", "| --- | --- | --- | --- | --- |"]
         lines += [f"| {c} | {cell(r)} |" for c, r in sweeps[what]]
+    lines += [
+        "",
+        "## Topics in the knowledge graph",
+        "",
+        "Counted in pairs of notes that land in the same topic. All notes were used, both to choose"
+        " the cut-off and to measure, so expect a little less.",
+        "",
+        f"Orbit uses {graph.LEAST_TOGETHER}.",
+        "",
+        "| Cut-off | Precision | Recall | F1 | Notes in no topic |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    lines += [f"| {c} | {cell(r)} |" for c, r in topics.items()]
     return "\n".join(lines) + "\n"
 
 

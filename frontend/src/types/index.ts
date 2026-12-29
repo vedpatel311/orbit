@@ -259,3 +259,23 @@ export type TaskIdea = {
   same_as: { id: string; title: string } | null
 }
 export type StepIdea = { title: string; estimate_minutes: number | null }
+
+export type GraphNode = {
+  id: string
+  kind: 'page' | 'project' | 'tag'
+  title: string
+  icon: string | null
+  color: string | null
+}
+export type GraphEdge = {
+  source: string
+  target: string
+  kind: 'link' | 'connected' | 'inside' | 'project' | 'tag' | 'suggested'
+  score: number | null
+}
+export type Graph = {
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+  topics: { name: string; page_ids: string[] }[]
+  left_out: number
+}

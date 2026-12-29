@@ -10,6 +10,7 @@ import { AssistantPage } from '@/features/assistant/AssistantPage'
 import { CalendarPage } from '@/features/calendar/CalendarPage'
 import { HomePage } from '@/features/home/HomePage'
 import { InboxPage } from '@/features/inbox/InboxPage'
+import { KnowledgePage } from '@/features/knowledge/KnowledgePage'
 import { PageView } from '@/features/pages/PageView'
 import { TrashPage } from '@/features/pages/TrashPage'
 import { ProjectPage } from '@/features/projects/ProjectPage'
@@ -40,6 +41,7 @@ const router = createBrowserRouter([
       { path: '/projects', element: <ProjectsPage /> },
       { path: '/projects/:projectId', element: <ProjectPage /> },
       { path: '/calendar', element: <CalendarPage /> },
+      { path: '/knowledge', element: <KnowledgePage /> },
       { path: '/trash', element: <TrashPage /> },
       { path: '/settings', element: <SettingsPage /> },
       {
