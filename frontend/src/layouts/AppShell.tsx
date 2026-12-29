@@ -1,0 +1,49 @@
+import { Tooltip } from 'radix-ui'
+import { useEffect } from 'react'
+import { Outlet } from 'react-router'
+
+import { Toasts } from '@/components/Toasts'
+import { CommandPalette } from '@/features/palette/CommandPalette'
+import { usePageActions } from '@/features/pages/usePages'
+import { useApplyTheme } from '@/features/settings/usePreferences'
+import { useUi } from '@/stores/ui'
+
+import { Sidebar } from './Sidebar'
+
+export function AppShell() {
+  const { sidebarOpen, toggleSidebar, setPalette } = useUi()
+  const { create } = usePageActions()
+  useApplyTheme()
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
+      const actions: Record<string, () => void> = {
+        k: () => setPalette(!useUi.getState().paletteOpen),
+        '\\': toggleSidebar,
+        j: () => create.mutate(null),
+      }
+      const action = actions[event.key.toLowerCase()]
+      if (!action) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (!event.repeat) action()
+    }
+    // Capture phase: the editor binds some of these too, and Orbit's meaning wins.
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [create, setPalette, toggleSidebar])
+
+  return (
+    <Tooltip.Provider delayDuration={500}>
+      <div className="flex h-full">
+        {sidebarOpen && <Sidebar />}
+        <main className="flex min-w-0 flex-1 flex-col">
+          <Outlet />
+        </main>
+      </div>
+      <CommandPalette />
+      <Toasts />
+    </Tooltip.Provider>
+  )
+}

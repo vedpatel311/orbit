@@ -1,0 +1,78 @@
+"""Application factory. Serves the API and, when built, the frontend."""
+
+import logging
+from contextlib import asynccontextmanager
+from logging.handlers import RotatingFileHandler
+
+from fastapi import APIRouter, FastAPI
+from fastapi.responses import FileResponse
+
+from app.api import pages, system
+from app.core.config import Config, get_config
+from app.core.db import Database
+from app.core.errors import error_response, install_error_handlers
+from app.core.migrate import upgrade
+from app.core.security import LocalGuard
+
+log = logging.getLogger("orbit")
+
+
+def _setup_logging(config: Config) -> None:
+    if log.handlers:
+        return
+    handler = RotatingFileHandler(config.logs_dir / "orbit.log", maxBytes=2_000_000, backupCount=3)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(handler)
+    log.setLevel(config.log_level.upper())
+
+
+def create_app(config: Config | None = None) -> FastAPI:
+    config = config or get_config()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        config.ensure_dirs()
+        _setup_logging(config)
+        upgrade(config)
+        app.state.database = Database(config.db_path)
+        log.info("Orbit started")
+        yield
+        app.state.database.close()
+        log.info("Orbit stopped")
+
+    app = FastAPI(
+        title="Orbit",
+        version=system.VERSION,
+        lifespan=lifespan,
+        docs_url="/api/docs",
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
+    )
+    app.state.config = config
+    install_error_handlers(app)
+    app.add_middleware(LocalGuard, allowed_hosts=config.allowed_hosts)
+
+    api = APIRouter(prefix="/api/v1")
+    for module in (pages, system):
+        api.include_router(module.router)
+    app.include_router(api)
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def frontend(path: str):
+        if path.startswith("api/"):
+            return error_response(404, "not_found", "There is no such endpoint.")
+        dist = config.frontend_dist.resolve()
+        target = (dist / path).resolve()
+        if path and target.is_relative_to(dist) and target.is_file():
+            hashed = path.startswith("assets/")
+            cache = "public, max-age=31536000, immutable" if hashed else "no-cache"
+            return FileResponse(target, headers={"Cache-Control": cache})
+        if not (dist / "index.html").is_file():
+            return error_response(
+                503, "not_built", "Run ./scripts/setup.sh to build the interface."
+            )
+        if path.startswith("assets/"):
+            return error_response(404, "not_found", "There is no such file.")
+        return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
+
+    return app

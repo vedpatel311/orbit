@@ -1,0 +1,14 @@
+services:
+  orbit:
+    build: .
+    init: true
+    ports:
+      # Localhost only: Orbit has no login, so it must not be reachable from the network.
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - orbit-data:/data
+    restart: unless-stopped
+
+volumes:
+  orbit-data:
+    name: orbit-data

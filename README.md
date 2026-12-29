@@ -1,0 +1,63 @@
+# Orbit
+
+*Everything revolves around you.*
+
+Orbit is a private workspace that runs entirely on your own computer: nested pages, a block editor,
+search, version history and backups. Local AI, tasks, agents and automations are being added in
+phases; [ROADMAP.md](ROADMAP.md) says what exists today.
+
+## Try it
+
+**macOS or Linux.** You need Python 3.12 or 3.13 and Node.js 22 or newer
+(on a Mac: `brew install python@3.12 node`).
+
+```bash
+git clone https://github.com/vedpatel311/orbit.git
+cd orbit
+./scripts/setup.sh    # once, and again after an update
+./scripts/start.sh    # opens http://localhost:8765
+```
+
+**Any system with Docker, including Windows.** Nothing else to install.
+
+```bash
+git clone https://github.com/vedpatel311/orbit.git
+cd orbit
+docker compose up --build
+```
+
+Then open http://localhost:8765. Your data stays in a Docker volume called `orbit-data`.
+
+Either way you start with an empty workspace. Everything is installed inside the folder you cloned;
+to remove Orbit, delete that folder and the data folder described below.
+
+| Script | What it does |
+| --- | --- |
+| `scripts/stop.sh` | Stops Orbit |
+| `scripts/health.sh` | Says whether Orbit is running |
+| `scripts/backup.sh` | Saves a verified backup |
+| `scripts/restore.sh <file>` | Restores a backup (stop Orbit first). Replaced data is kept aside |
+| `scripts/dev.sh` | Development servers, using a separate data folder |
+
+**In the Dock:** open Orbit in Chrome and choose *Install Orbit* at the right of the address bar,
+or in Safari choose *File > Add to Dock*. The app needs Orbit's local server, so run `start.sh`
+first.
+
+## Your data
+
+Everything is in `~/Library/Application Support/Orbit/` on a Mac and `~/.local/share/orbit/` on
+Linux: `orbit.db`, `uploads/`, `backups/` and
+`logs/`. Updating or reinstalling Orbit never touches it. To move to another Mac, copy a backup
+over and restore it there. Single pages export as Markdown or JSON from the page's menu.
+
+Orbit only accepts connections from this computer and sends no usage data.
+
+## Shortcuts
+
+`⌘K` search and commands, `⌘J` new page, `⌘\` sidebar. In the editor, `/` inserts a block and
+`@` links a page.
+
+## Development
+
+See [CLAUDE.md](CLAUDE.md) for commands and conventions, [ARCHITECTURE.md](ARCHITECTURE.md) for
+the design and [DECISIONS.md](DECISIONS.md) for the reasons behind it.

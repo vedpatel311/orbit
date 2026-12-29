@@ -1,0 +1,116 @@
+import '@blocknote/mantine/style.css'
+
+import { syntaxHighlighter } from '@blocknote/code-block'
+import { filterSuggestionItems, insertOrUpdateBlockForSlashMenu } from '@blocknote/core'
+import { BlockNoteView } from '@blocknote/mantine'
+import {
+  getDefaultReactSlashMenuItems,
+  SuggestionMenuController,
+  useCreateBlockNote,
+} from '@blocknote/react'
+import { FilePlus2, Info } from 'lucide-react'
+import { useEffect } from 'react'
+
+import { PageIcon } from '@/components/PageIcon'
+import { api, fileUrl } from '@/services/api'
+import { useUi } from '@/stores/ui'
+import type { BlockJson, PageSummary } from '@/types'
+import { pageTitle } from '@/utils'
+
+import { schema } from './schema'
+import { usePageActions, usePages } from './usePages'
+
+type Props = {
+  pageId: string
+  content: BlockJson[]
+  dark: boolean
+  onChange: (content: BlockJson[]) => void
+  onReady: (focus: () => void) => void
+}
+
+export default function Editor({ pageId, content, dark, onChange, onReady }: Props) {
+  const { data: pages = [] } = usePages()
+  const { refresh } = usePageActions()
+  const toast = useUi((s) => s.toast)
+
+  const editor = useCreateBlockNote({
+    schema,
+    extensions: [syntaxHighlighter],
+    initialContent: content.length ? (content as never) : undefined,
+    tables: { headers: true, splitCells: true, cellBackgroundColor: true, cellTextColor: true },
+    uploadFile: async (file) => {
+      try {
+        const stored = await api.upload(file)
+        return { props: { url: fileUrl(stored.id), name: file.name } }
+      } catch (error) {
+        toast((error as Error).message, { tone: 'error' })
+        throw error
+      }
+    },
+  })
+
+  useEffect(() => onReady(() => editor.focus()), [editor, onReady])
+
+  const mention = (page: Pick<PageSummary, 'id' | 'title'>) =>
+    editor.insertInlineContent([
+      { type: 'pageMention', props: { pageId: page.id, title: page.title } },
+      ' ',
+    ])
+
+  const slashItems = () => [
+    ...getDefaultReactSlashMenuItems(editor),
+    {
+      title: 'Callout',
+      subtext: 'Text that stands out',
+      aliases: ['note', 'tip', 'warning', 'info'],
+      group: 'Basic blocks',
+      icon: <Info size={18} />,
+      onItemClick: () => insertOrUpdateBlockForSlashMenu(editor, { type: 'callout' }),
+    },
+    {
+      title: 'New page inside',
+      subtext: 'Create a subpage and link to it',
+      aliases: ['page', 'subpage', 'child'],
+      group: 'Orbit',
+      icon: <FilePlus2 size={18} />,
+      onItemClick: () =>
+        void api
+          .createPage({ parent_id: pageId })
+          .then((page) => {
+            refresh()
+            mention(page)
+          })
+          .catch((error: Error) => toast(error.message, { tone: 'error' })),
+    },
+  ]
+
+  return (
+    <BlockNoteView
+      editor={editor}
+      theme={dark ? 'dark' : 'light'}
+      slashMenu={false}
+      onChange={() => onChange(editor.document as unknown as BlockJson[])}
+    >
+      <SuggestionMenuController
+        triggerCharacter="/"
+        getItems={async (query) => filterSuggestionItems(slashItems(), query)}
+      />
+      <SuggestionMenuController
+        triggerCharacter="@"
+        getItems={async (query) =>
+          pages
+            .filter(
+              (p) => p.id !== pageId && pageTitle(p).toLowerCase().includes(query.toLowerCase()),
+            )
+            .slice(0, 8)
+            .map((p) => ({
+              title: pageTitle(p),
+              group: 'Link to page',
+              icon: <PageIcon name={p.icon} />,
+              onItemClick: () => mention(p),
+            }))
+        }
+      />
+    </BlockNoteView>
+  )
+}

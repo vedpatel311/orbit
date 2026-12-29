@@ -1,0 +1,191 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --side: #f8fafc;
+  --raised: #ffffff;
+  --hover: #eef1f6;
+  --active: #e5e9f1;
+  --line: #e3e7ee;
+  --ink: #11111b;
+  --soft: #4d5164;
+  --faint: #6b7084;
+  --accent: #7c3aed;
+  --accent-soft: #f1ecfe;
+  --on-accent: #ffffff;
+  --danger: #c02637;
+  --warn: #92580a;
+  --shadow: 0 1px 2px rgb(17 17 27 / 0.06), 0 12px 32px -8px rgb(17 17 27 / 0.18);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #11111b;
+  --side: #0c0c14;
+  --raised: #1a1a27;
+  --hover: #1d1d2b;
+  --active: #272738;
+  --line: #262637;
+  --ink: #f1f3f8;
+  --soft: #b3b6c8;
+  --faint: #8b8fa6;
+  --accent: #c4b5fd;
+  --accent-soft: #251f3d;
+  --on-accent: #11111b;
+  --danger: #ff8593;
+  --warn: #f0b95c;
+  --shadow: 0 0 0 1px rgb(255 255 255 / 0.04), 0 16px 40px -8px rgb(0 0 0 / 0.7);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-side: var(--side);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-active: var(--active);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-midnight: #11111b;
+  --shadow-pop: var(--shadow);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  --font-serif: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --animate-pop: pop 120ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled),
+  [role='menuitem'] {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --- Editor: BlockNote themed with Orbit's tokens --- */
+/* !important: BlockNote sets these on the same elements, and its menus render outside it. */
+.bn-root {
+  --bn-text-color-primary: var(--ink) !important;
+  --bn-background-color-editor: transparent !important;
+  --bn-text-color-menu: var(--ink) !important;
+  --bn-background-color-menu: var(--raised) !important;
+  --bn-text-color-tooltip: var(--ink) !important;
+  --bn-background-color-tooltip: var(--raised) !important;
+  --bn-text-color-hovered: var(--ink) !important;
+  --bn-background-color-hovered: var(--hover) !important;
+  --bn-text-color-selected: var(--ink) !important;
+  --bn-background-color-selected: var(--active) !important;
+  --bn-text-color-muted: var(--faint) !important;
+  --bn-text-color-secondary: var(--faint) !important;
+  --bn-text-color-placeholder: var(--faint) !important;
+  --bn-border-color: var(--line) !important;
+  --bn-accent-color: var(--accent) !important;
+  --bn-focus-ring-color: var(--accent) !important;
+}
+.bn-editor [data-content-type='heading'] {
+  padding-top: 14px;
+  letter-spacing: -0.012em;
+}
+.bn-editor [data-content-type='heading'][data-level='1'] {
+  --level: 1.65em;
+}
+.bn-editor [data-content-type='heading'][data-level='2'] {
+  --level: 1.35em;
+}
+.bn-editor [data-content-type='heading'][data-level='3'] {
+  --level: 1.12em;
+}
+.bn-editor [data-content-type='table'] :is(th, td) {
+  border-color: var(--line) !important;
+}
+.bn-editor [data-content-type='table'] th {
+  background: var(--side);
+}
+.bn-editor
+  .bn-block-group
+  .bn-block-group
+  > .bn-block-outer:not([data-prev-depth-changed])::before {
+  border-color: var(--line) !important;
+}
+.bn-editor [data-content-type='callout'] {
+  margin-block: 4px;
+}
+.orbit-editor .bn-editor {
+  padding-inline: 54px;
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+.orbit-editor .bn-editor a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.orbit-editor [data-content-type='checkListItem'] input {
+  accent-color: var(--accent);
+}
+.orbit-mention {
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  font-weight: 500;
+  cursor: pointer;
+}
+.orbit-mention:hover {
+  background: var(--accent-soft);
+}
+.orbit-callout {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--hover);
+}
+.orbit-callout[data-tone='warning'] {
+  background: color-mix(in srgb, var(--warn) 13%, transparent);
+}
+.orbit-callout[data-tone='tip'] {
+  background: var(--accent-soft);
+}
