@@ -18,7 +18,7 @@ import {
   Star,
   Trash2,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, useParams } from 'react-router'
 
 import { PageIcon } from '@/components/PageIcon'
@@ -107,14 +107,20 @@ function TreeRow({
   )
   const open = expanded[node.id] ?? holdsOpenPage
   const zone = drop?.id === node.id ? drop.zone : null
+  const row = useRef<HTMLLIElement>(null)
+  const isOpenPage = pageId === node.id
+  // A page that was just made or found may be further down than the sidebar shows.
+  useEffect(() => {
+    if (isOpenPage) row.current?.firstElementChild?.scrollIntoView({ block: 'nearest' })
+  }, [isOpenPage])
 
   return (
-    <li>
+    <li ref={row}>
       <div
         ref={setDropRef}
         className={cx(
-          'group relative flex h-7.5 items-center rounded-md pr-1',
-          pageId === node.id ? 'bg-bg shadow-lift dark:bg-active' : 'hover:bg-active/60',
+          'group relative flex h-7.5 scroll-my-1 items-center rounded-md pr-1',
+          isOpenPage ? 'bg-bg shadow-lift dark:bg-active' : 'hover:bg-active/60',
           zone === 'inside' && 'bg-accent-soft ring-1 ring-accent',
           isDragging && 'opacity-40',
         )}

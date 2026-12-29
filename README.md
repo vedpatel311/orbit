@@ -53,8 +53,12 @@ Everything above works without AI. The assistant needs [Ollama](https://ollama.c
 
 *Ask* then answers from your pages, tasks, projects and calendar, with a link to each source. Small
 models make mistakes, so check the sources. In a page, select text and press the wand to fix, shorten,
-summarise or translate it, or to find action items. Nothing changes until you accept the result. LM Studio, llama.cpp and other servers on this computer
-that speak OpenAI's format work too.
+summarise or translate it, or to find action items. In the *Inbox*, drop in notes, links, PDFs,
+pictures or CSV files, and Orbit suggests a title, a project and tasks. Nothing changes until you
+accept it. LM Studio, llama.cpp and other servers on this computer that speak OpenAI's format work
+too, except for reading pictures.
+
+Orbit opens a link in the inbox only when you press *Read this page*.
 
 Search can also find notes that say the same thing in other words. Run `./scripts/setup.sh --ai`
 (about 1 GB, not available in Docker), restart Orbit, and download the 90 MB search model in the

@@ -108,6 +108,19 @@ export const api = {
     body.append('file', file)
     return request<T.StoredFile>('/files', { method: 'POST', body })
   },
+  inbox: (done = false) => request<T.InboxItem[]>(`/inbox?done=${done}`),
+  inboxCount: () => request<number>('/inbox/count'),
+  addToInbox: (text: string) => request<T.InboxItem>('/inbox', { method: 'POST', body: { text } }),
+  addFileToInbox: (file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return request<T.InboxItem>('/inbox/files', { method: 'POST', body })
+  },
+  fileInboxItem: (id: string, body: T.InboxChoice) =>
+    request<T.InboxItem>(`/inbox/${id}/file`, { method: 'POST', body }),
+  changeInboxItem: (id: string, action: 'open-link' | 'undo' | 'archive') =>
+    request<T.InboxItem>(`/inbox/${id}/${action}`, { method: 'POST' }),
+  deleteInboxItem: (id: string) => request<void>(`/inbox/${id}`, { method: 'DELETE' }),
   settings: () => request<Preferences>('/settings'),
   updateSettings: (body: Partial<Preferences>) =>
     request<Preferences>('/settings', { method: 'PATCH', body }),

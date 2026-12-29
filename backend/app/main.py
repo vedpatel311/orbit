@@ -8,13 +8,14 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse
 
 from app.ai.runtime import AiRuntime
-from app.api import ai, pages, system, work
+from app.api import ai, inbox, pages, system, work
 from app.core.config import Config, get_config
 from app.core.db import Database
 from app.core.errors import error_response, install_error_handlers
 from app.core.migrate import upgrade
 from app.core.security import LocalGuard
 from app.core.worker import Worker
+from app.services import inbox_reader
 
 log = logging.getLogger("orbit")
 
@@ -38,7 +39,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         upgrade(config)
         app.state.database = Database(config.db_path)
         app.state.ai = AiRuntime(config, app.state.database)
-        worker = Worker([app.state.ai.index_step])
+        worker = Worker([app.state.ai.index_step, lambda: inbox_reader.step(app.state.ai, config)])
         if config.background:
             worker.start()
         log.info("Orbit started")
@@ -68,6 +69,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         work.calendar_api,
         work.other_api,
         ai.router,
+        inbox.router,
     ):
         api.include_router(router)
     app.include_router(api)

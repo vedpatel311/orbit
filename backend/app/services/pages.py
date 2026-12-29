@@ -63,6 +63,7 @@ def create(
     parent_id: str | None = None,
     content: list | None = None,
     icon: str | None = None,
+    commit: bool = True,
 ) -> Page:
     if parent_id:
         get(db, parent_id)
@@ -76,7 +77,8 @@ def create(
     )
     db.add(page)
     _sync_derived(db, page)
-    db.commit()
+    if commit:
+        db.commit()
     return page
 
 

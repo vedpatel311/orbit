@@ -3,6 +3,7 @@ import {
   CircleCheck,
   Folders,
   House,
+  Inbox,
   MessageCircleQuestionMark,
   PanelLeft,
   Plus,
@@ -18,6 +19,7 @@ import { Logo } from '@/components/Logo'
 import { OrbitRing } from '@/components/OrbitRing'
 import { PageIcon } from '@/components/PageIcon'
 import { IconButton } from '@/components/ui'
+import { useInboxCount } from '@/features/inbox/useInbox'
 import { PageTree } from '@/features/pages/PageTree'
 import { usePageActions, usePages } from '@/features/pages/usePages'
 import { useActiveTasks, useProjects } from '@/features/tasks/useTasks'
@@ -38,6 +40,7 @@ export function Sidebar() {
   const { create } = usePageActions()
   const { data: projects = [] } = useProjects()
   const { data: tasks = [] } = useActiveTasks()
+  const { data: unsorted = 0 } = useInboxCount()
   const favorites = pages?.filter((p) => p.is_favorite) ?? []
   const active = projects.filter((p) => p.status === 'active').slice(0, 8)
   const due = tasks.filter(
@@ -68,6 +71,7 @@ export function Sidebar() {
           <kbd className="font-sans text-xs">⌘K</kbd>
         </button>
         <NavRow to="/" icon={House} label="Home" />
+        <NavRow to="/inbox" icon={Inbox} label="Inbox" count={unsorted} countLabel="to sort" />
         <NavRow to="/ask" icon={MessageCircleQuestionMark} label="Ask" within />
         <NavRow to="/tasks" icon={CircleCheck} label="Tasks" count={due} countLabel="due" />
         <NavRow to="/projects" icon={Folders} label="Projects" />

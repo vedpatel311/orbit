@@ -16,6 +16,7 @@ dependencies = [
   "icalendar>=6",
   "tzlocal>=5",
   "httpx>=0.29",
+  "pypdf>=6",
   "numpy>=2.4",
 ]
 

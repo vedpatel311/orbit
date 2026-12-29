@@ -1,4 +1,4 @@
-import { CalendarPlus, CirclePlus, FilePlus2, FolderPlus, SquarePen } from 'lucide-react'
+import { CalendarPlus, CirclePlus, FilePlus2, FolderPlus, Inbox, SquarePen } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import { Dialog, IconButton, Menu } from '@/components/ui'
@@ -19,6 +19,8 @@ export function QuickCreate() {
           { label: 'Task', icon: CirclePlus, onSelect: () => setAddingTask(true) },
           { label: 'Event', icon: CalendarPlus, onSelect: () => navigate('/calendar?new=1') },
           { label: 'Project', icon: FolderPlus, onSelect: () => navigate('/projects?new=1') },
+          'separator',
+          { label: 'Put in the inbox', icon: Inbox, onSelect: () => navigate('/inbox') },
         ]}
       />
       <Dialog open={addingTask} onClose={() => setAddingTask(false)} title="New task">

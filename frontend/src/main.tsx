@@ -9,6 +9,7 @@ import { registerSW } from 'virtual:pwa-register'
 import { AssistantPage } from '@/features/assistant/AssistantPage'
 import { CalendarPage } from '@/features/calendar/CalendarPage'
 import { HomePage } from '@/features/home/HomePage'
+import { InboxPage } from '@/features/inbox/InboxPage'
 import { PageView } from '@/features/pages/PageView'
 import { TrashPage } from '@/features/pages/TrashPage'
 import { ProjectPage } from '@/features/projects/ProjectPage'
@@ -34,6 +35,7 @@ const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       { path: '/pages/:pageId', element: <PageView /> },
       { path: '/ask/:conversationId?', element: <AssistantPage /> },
+      { path: '/inbox', element: <InboxPage /> },
       { path: '/tasks', element: <TasksPage /> },
       { path: '/projects', element: <ProjectsPage /> },
       { path: '/projects/:projectId', element: <ProjectPage /> },

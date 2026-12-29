@@ -201,3 +201,38 @@ export type WritingAction =
   | 'checklist'
   | 'concepts'
   | 'custom'
+
+export type InboxSuggestion = {
+  by: 'model' | 'rules'
+  kind: 'page' | 'task'
+  title: string
+  summary: string
+  project_id: string | null
+  due_date: string | null
+  tags: string[]
+  tasks: { title: string; due_date: string | null }[]
+  related: { kind: string; id: string; title: string }[]
+}
+export type InboxItem = {
+  id: string
+  kind: 'text' | 'link' | 'file'
+  original: string
+  title: string
+  text: string
+  text_length: number
+  status: 'waiting' | 'ready' | 'filed' | 'archived'
+  suggestion: InboxSuggestion | null
+  problem: string | null
+  filed_as: { kind: string; id: string; title: string }[]
+  file: { id: string; name: string; mime: string; size: number } | null
+  created_at: string
+}
+export type InboxChoice = {
+  kind: 'page' | 'task' | 'tasks'
+  title: string
+  summary: string
+  project_id: string | null
+  due_date: string | null
+  tags: string[]
+  tasks: { title: string; due_date: string | null }[]
+}
