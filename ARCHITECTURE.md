@@ -72,3 +72,10 @@ A backup is made automatically before any migration of existing data.
 column id. Every value is checked against its column on the way in. A design from the model is only a list
 of known column types, never code. Filtering and sorting happen in the browser (`databases/logic.ts`).
 
+## Canvas
+
+A canvas is one row with its cards and links as JSON and a version, saved as a whole after each change; a
+save based on an old version is refused. Frames own nothing: a card belongs to the frame that its middle lies
+in. `services/canvas_help.py` numbers the cards for the model and gets numbers back, so it can't change what
+a card says. The browser lays the result out (`canvas/layout.ts`) as one step that can be undone.
+

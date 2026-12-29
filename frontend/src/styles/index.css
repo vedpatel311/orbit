@@ -346,6 +346,37 @@ select.quiet {
   pointer-events: none;
   transform: none;
 }
+.orbit-canvas .react-flow__node:focus-visible {
+  border-radius: 10px;
+}
+.react-flow__handle.orbit-dot {
+  width: 9px;
+  height: 9px;
+  min-width: 0;
+  border: 2px solid var(--raised);
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 0;
+}
+.react-flow__node:hover > .orbit-dot,
+.react-flow__node.selected > .orbit-dot,
+.react-flow__handle.orbit-dot.connectingfrom {
+  opacity: 1;
+}
+.react-flow__resize-control.orbit-resize {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--accent);
+  border-radius: 2px;
+  background: var(--raised);
+}
+.react-flow__resize-control.orbit-resize-line {
+  border-color: transparent;
+}
+.react-flow__selection {
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
 .react-flow__node {
   cursor: pointer;
 }

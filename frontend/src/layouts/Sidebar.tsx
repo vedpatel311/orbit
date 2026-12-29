@@ -11,6 +11,7 @@ import {
   Search,
   Settings,
   Trash2,
+  Shapes,
   Table2,
   Waypoints,
   Zap,
@@ -81,6 +82,7 @@ export function Sidebar() {
         <NavRow to="/projects" icon={Folders} label="Projects" />
         <NavRow to="/calendar" icon={CalendarDays} label="Calendar" />
         <NavRow to="/databases" icon={Table2} label="Databases" within />
+        <NavRow to="/canvas" icon={Shapes} label="Canvas" within />
         <NavRow to="/knowledge" icon={Waypoints} label="Knowledge" />
         <NavRow to="/agents" icon={Bot} label="Agents" within />
         <NavRow to="/automations" icon={Zap} label="Automations" />

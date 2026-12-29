@@ -106,7 +106,7 @@ export default function Map({
       }}
       onPaneClick={() => onPick(null)}
       fitView
-      fitViewOptions={{ padding: 0.15, maxZoom: 1.1 }}
+      fitViewOptions={{ padding: '10%', maxZoom: 1.1 }}
       minZoom={0.15}
       maxZoom={2}
       onlyRenderVisibleElements

@@ -10,6 +10,7 @@ export function useOpenEntity() {
   const { open: openTask } = useOpenTask()
   return async (kind: string, id: string) => {
     if (kind === 'page') return navigate(`/pages/${id}`)
+    if (kind === 'canvas') return navigate(`/canvas/${id}`)
     if (kind === 'project') return navigate(`/projects/${id}`)
     if (kind === 'task') return openTask(id)
     if (kind === 'record') {

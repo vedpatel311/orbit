@@ -147,7 +147,7 @@ export type Occurrence = CalendarEvent & { occurrence: string }
 export type EventInput = Partial<Omit<CalendarEvent, 'id'>>
 
 export type TrashItem = {
-  kind: 'task' | 'project' | 'event' | 'database' | 'record'
+  kind: 'task' | 'project' | 'event' | 'database' | 'record' | 'canvas'
   id: string
   title: string
   deleted_at: string
@@ -437,3 +437,30 @@ export type RecordChange = {
   values?: Record<string, PropertyValue | null>
   before_id?: string
 }
+
+export type CanvasCard = {
+  id: string
+  kind: 'text' | 'page' | 'image' | 'group'
+  x: number
+  y: number
+  w: number
+  h: number
+  text: string
+  color: ProjectColor | null
+  page_id: string | null
+  file_id: string | null
+}
+export type CanvasLink = { id: string; source: string; target: string; label: string }
+export type PageBrief = { title: string; icon: string | null; text: string }
+export type Canvas = {
+  id: string
+  name: string
+  cards: CanvasCard[]
+  links: CanvasLink[]
+  version: number
+  pages: Record<string, PageBrief>
+}
+export type CanvasSummary = { id: string; name: string; cards: number; updated_at: string }
+export type CanvasPatch = Partial<Pick<Canvas, 'name' | 'cards' | 'links' | 'version'>>
+export type CardGroup = { name: string; cards: string[] }
+export type MindMap = { title: string; branches: { text: string; children: string[] }[] }

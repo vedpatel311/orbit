@@ -80,6 +80,10 @@ yourself stays, also inside that part, and the last refresh can be undone.
 **Databases** are lists with the columns you choose, shown as a table, board, list or calendar, with
 filters and sorting. Import and export CSV, or describe one in words and look it over before it is made.
 
+**Canvas** is a free surface for cards, pages and images, with lines and frames between them. The model can
+group cards, suggest connections, pull out key concepts or draw a mind map of a page. Any canvas can
+become a page that keeps every word.
+
 Orbit opens a link in the inbox only when you press *Read this page*.
 
 Search can also find notes that say the same thing in other words. Run `./scripts/setup.sh --ai`

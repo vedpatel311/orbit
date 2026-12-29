@@ -3,6 +3,7 @@ import {
   ArrowUp,
   CalendarDays,
   Rows3,
+  Shapes,
   CircleCheck,
   FileText,
   Folders,
@@ -283,6 +284,7 @@ const KIND_ICONS = {
   project: Folders,
   event: CalendarDays,
   record: Rows3,
+  canvas: Shapes,
   agenda: CircleCheck,
 }
 

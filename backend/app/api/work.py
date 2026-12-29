@@ -41,6 +41,7 @@ from app.schemas.work import (
 )
 from app.services import (
     activity,
+    canvases,
     databases,
     events,
     planning,
@@ -258,6 +259,7 @@ def restore_item(kind: TrashKind, entity_id: str, db: Db):
         "event": events.restore,
         "database": databases.restore,
         "record": databases.restore_record,
+        "canvas": canvases.restore,
     }
     restore[kind](db, entity_id)
 

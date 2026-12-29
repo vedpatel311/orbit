@@ -1,10 +1,18 @@
-"""Deleted tasks, projects, events and databases. Pages have their own trash, as a tree."""
+"""Deleted tasks, projects, events, databases and canvases. Pages have a trash of their own."""
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFound
-from app.models import CalendarEvent, CustomDatabase, DatabaseRecord, EntityTag, Project, Task
+from app.models import (
+    CalendarEvent,
+    Canvas,
+    CustomDatabase,
+    DatabaseRecord,
+    EntityTag,
+    Project,
+    Task,
+)
 
 MODELS = {
     "task": Task,
@@ -12,6 +20,7 @@ MODELS = {
     "event": CalendarEvent,
     "database": CustomDatabase,
     "record": DatabaseRecord,
+    "canvas": Canvas,
 }
 
 
@@ -25,7 +34,9 @@ def listing(db: Session) -> list[dict]:
                 continue  # Comes back with its parent.
             if kind == "record" and db.get(CustomDatabase, row.database_id).deleted_at:
                 continue  # Can't come back before its database does.
-            title = row.name if kind in ("project", "database") else row.title or "Untitled"
+            title = (
+                row.name if kind in ("project", "database", "canvas") else row.title or "Untitled"
+            )
             items.append({"kind": kind, "id": row.id, "title": title, "deleted_at": row.deleted_at})
     return sorted(items, key=lambda i: i["deleted_at"], reverse=True)
 

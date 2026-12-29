@@ -16,6 +16,7 @@ import {
   Sun,
   Trash2,
   Rows3,
+  Shapes,
   Table2,
   Waypoints,
   Zap,
@@ -117,6 +118,12 @@ function Palette({ close }: { close: () => void }) {
       words: 'table csv records',
       icon: Table2,
       run: () => navigate('/databases'),
+    },
+    {
+      label: 'Go to Canvas',
+      words: 'whiteboard cards mind map',
+      icon: Shapes,
+      run: () => navigate('/canvas'),
     },
     {
       label: 'Go to Automations',
@@ -279,6 +286,7 @@ const HIT_ICONS: Record<string, LucideIcon> = {
   project: Folders,
   event: CalendarDays,
   record: Rows3,
+  canvas: Shapes,
 }
 
 function HitIcon({ hit, icon }: { hit: SearchHit; icon: string | null }) {

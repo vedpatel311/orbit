@@ -11,6 +11,7 @@ from app.ai.runtime import AiRuntime
 from app.api import agents as agents_api
 from app.api import ai, connections, inbox, pages, system, work
 from app.api import automations as automations_api
+from app.api import canvases as canvases_api
 from app.api import databases as databases_api
 from app.api import living as living_api
 from app.core.config import Config, get_config
@@ -96,6 +97,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         agents_api.runs_api,
         automations_api.router,
         living_api.router,
+        canvases_api.router,
         databases_api.router,
         databases_api.records_api,
         automations_api.runs_api,

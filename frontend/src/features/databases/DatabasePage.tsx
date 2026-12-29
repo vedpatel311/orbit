@@ -19,7 +19,8 @@ import { useState, type ReactNode } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 
 import { inputClass, Select } from '@/components/fields'
-import { Button, Dialog, IconButton, Menu, Problem } from '@/components/ui'
+import { NameDialog } from '@/components/NameDialog'
+import { Button, IconButton, Menu, Problem } from '@/components/ui'
 import { TopBar } from '@/layouts/TopBar'
 import type { Database, DatabaseView, FilterTest, Property } from '@/types'
 import { cx } from '@/utils'
@@ -226,45 +227,6 @@ function Loaded({ database }: { database: Database }) {
         />
       )}
     </>
-  )
-}
-
-function NameDialog({
-  title,
-  start,
-  onSave,
-  onClose,
-}: {
-  title: string
-  start: string
-  onSave: (name: string) => void
-  onClose: () => void
-}) {
-  const [name, setName] = useState(start)
-  return (
-    <Dialog open title={title} onClose={onClose}>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!name.trim()) return
-          onSave(name.trim())
-          onClose()
-        }}
-      >
-        <input
-          aria-label="Name"
-          required
-          maxLength={100}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className={cx(inputClass, 'min-w-0 flex-1')}
-        />
-        <Button type="submit" variant="primary">
-          Save
-        </Button>
-      </form>
-    </Dialog>
   )
 }
 

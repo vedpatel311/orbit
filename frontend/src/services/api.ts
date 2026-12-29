@@ -124,6 +124,32 @@ export const api = {
   automationRuns: () => request<T.AutomationRun[]>('/automation-runs'),
   cancelAutomationRun: (id: string) =>
     request<T.AutomationRun>(`/automation-runs/${id}/cancel`, { method: 'POST' }),
+  canvases: () => request<T.CanvasSummary[]>('/canvases'),
+  canvas: (id: string) => request<T.Canvas>(`/canvases/${id}`),
+  createCanvas: (name: string) =>
+    request<T.Canvas>('/canvases', { method: 'POST', body: { name } }),
+  updateCanvas: (id: string, body: T.CanvasPatch) =>
+    request<T.Canvas>(`/canvases/${id}`, { method: 'PATCH', body }),
+  deleteCanvas: (id: string) => request<void>(`/canvases/${id}`, { method: 'DELETE' }),
+  canvasToPage: (id: string, cards: string[] | null, ordered: boolean) =>
+    request<{ page_id: string }>(`/canvases/${id}/${ordered ? 'help/' : ''}page`, {
+      method: 'POST',
+      body: { cards },
+    }),
+  suggestGroups: (id: string, cards: string[] | null) =>
+    request<T.CardGroup[]>(`/canvases/${id}/help/groups`, { method: 'POST', body: { cards } }),
+  suggestConnections: (id: string, cards: string[] | null) =>
+    request<Omit<T.CanvasLink, 'id'>[]>(`/canvases/${id}/help/connections`, {
+      method: 'POST',
+      body: { cards },
+    }),
+  findConcepts: (id: string, cards: string[] | null) =>
+    request<{ text: string; parent: string | null }[]>(`/canvases/${id}/help/concepts`, {
+      method: 'POST',
+      body: { cards },
+    }),
+  mindMap: (page_id: string) =>
+    request<T.MindMap>('/canvases/help/mind-map', { method: 'POST', body: { page_id } }),
   databases: () => request<T.DatabaseSummary[]>('/databases'),
   database: (id: string) => request<T.Database>(`/databases/${id}`),
   createDatabase: (body: T.DatabaseDesign) =>
