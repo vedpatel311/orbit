@@ -31,9 +31,9 @@ LEAST_TOGETHER = 0.2
 DULL = frozenset(
     re.findall(
         r"\w+",
-        "after also another around back because before being both each even every first good into just"
-        " last like made make many more most much need next only other over same some still such than"
-        " then they through until very well while without",
+        "after also another around back because before being both each even every first good into"
+        " just last like made make many more most much need next only other over same some still such"
+        " than then they through until very well while without",
     )
 )
 
