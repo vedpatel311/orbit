@@ -318,3 +318,44 @@ export type AgentRun = {
   started_at: string | null
   ended_at: string | null
 }
+
+export type AutomationEvent = 'page_edited' | 'task_created' | 'task_completed' | 'inbox_added'
+export type Trigger =
+  | { kind: 'schedule'; repeat: string | null; time: string; from?: string | null }
+  | { kind: AutomationEvent }
+export type Condition = { field: 'text' | 'tag' | 'project'; value: string }
+export type Action =
+  | { kind: 'agent'; agent_id: string; task: string }
+  | { kind: 'task'; title: string; due_in_days: number | null; project_id: string | null }
+  | { kind: 'page'; title: string; text: string }
+  | { kind: 'backup' }
+export type AutomationInput = {
+  name: string
+  enabled: boolean
+  trigger: Trigger
+  conditions: Condition[]
+  actions: Action[]
+  missed: 'run' | 'skip'
+}
+export type Automation = AutomationInput & {
+  id: string
+  next_run_at: string | null
+  problem: string | null
+}
+export type AutomationRun = {
+  id: string
+  automation_id: string
+  reason: string
+  status: 'waiting' | 'running' | 'done' | 'failed' | 'skipped' | 'cancelled'
+  due_at: string
+  attempts: number
+  steps: (Action & {
+    status: 'waiting' | 'running' | 'done' | 'failed'
+    said?: string
+    made?: { kind: string; id: string }
+    agent_run_id?: string
+  })[]
+  problem: string | null
+  created_at: string
+  ended_at: string | null
+}

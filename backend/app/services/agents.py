@@ -20,7 +20,7 @@ from app.ai.runtime import AiRuntime
 from app.core.db import utcnow
 from app.core.errors import Conflict, Invalid, NotFound, OrbitError
 from app.models import Agent, AgentRun, Page, Setting
-from app.services import agent_tools, assistant, blocks, pages, task_ideas, tasks
+from app.services import agent_tools, assistant, blocks, causes, pages, task_ideas, tasks
 from app.services.agent_starters import STARTERS
 from app.services.agent_tools import TOOLS, Context
 
@@ -128,7 +128,9 @@ def delete(db: Session, agent_id: str) -> None:
     db.commit()
 
 
-def start(db: Session, agent_id: str, task: str = "", page_id: str | None = None) -> AgentRun:
+def start(
+    db: Session, agent_id: str, task: str = "", page_id: str | None = None, commit: bool = True
+) -> AgentRun:
     agent = get(db, agent_id)
     if page_id:
         pages.get(db, page_id)
@@ -147,7 +149,9 @@ def start(db: Session, agent_id: str, task: str = "", page_id: str | None = None
     old = select(AgentRun.id).where(AgentRun.agent_id == agent_id, AgentRun.status.not_in(ACTIVE))
     for run_id in db.scalars(old.order_by(AgentRun.created_at.desc()).offset(KEEP_RUNS)):
         db.delete(db.get(AgentRun, run_id))
-    db.commit()
+    db.flush()
+    if commit:
+        db.commit()
     return run
 
 
@@ -442,6 +446,7 @@ class _Run:
         cited = {int(n) for n in re.findall(r"\[(\d+)\]", result)}
         sources = self.sources()
         with self.ai.database.write_session() as db:
+            causes.quiet(db)
             run = db.get(AgentRun, self.run_id)
             if run is None or run.status != "running":
                 raise Stopped

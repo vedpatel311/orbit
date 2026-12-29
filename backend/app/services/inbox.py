@@ -10,7 +10,7 @@ from app.core.db import new_id
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import File, InboxItem, Page, ProjectPage, Task
 from app.services import blocks as doc
-from app.services import pages, projects, tasks
+from app.services import causes, pages, projects, tasks
 from app.services.files import INLINE
 
 OPEN = ("waiting", "ready")
@@ -64,6 +64,7 @@ def add_file(db: Session, file: File) -> InboxItem:
 def _add(db: Session, **values: Any) -> InboxItem:
     item = InboxItem(id=new_id(), token=new_id(), **values)
     db.add(item)
+    causes.happened(db, "inbox_added", item.id, item.title or item.original[:80])
     db.commit()
     return item
 

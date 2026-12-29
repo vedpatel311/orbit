@@ -108,6 +108,22 @@ export const api = {
   cancelRun: (id: string) => request<T.AgentRun>(`/agent-runs/${id}/cancel`, { method: 'POST' }),
   decideIdea: (id: string, n: number, accept: boolean) =>
     request<T.AgentRun>(`/agent-runs/${id}/ideas/${n}`, { method: 'POST', body: { accept } }),
+  automations: () => request<T.Automation[]>('/automations'),
+  createAutomation: (body: T.AutomationInput) =>
+    request<T.Automation>('/automations', { method: 'POST', body }),
+  updateAutomation: (id: string, body: Partial<T.AutomationInput>) =>
+    request<T.Automation>(`/automations/${id}`, { method: 'PATCH', body }),
+  deleteAutomation: (id: string) => request<void>(`/automations/${id}`, { method: 'DELETE' }),
+  runAutomation: (id: string) =>
+    request<T.AutomationRun>(`/automations/${id}/run`, { method: 'POST' }),
+  draftAutomation: (text: string) =>
+    request<{ automation: T.AutomationInput; unsure: string[] }>('/automations/draft', {
+      method: 'POST',
+      body: { text },
+    }),
+  automationRuns: () => request<T.AutomationRun[]>('/automation-runs'),
+  cancelAutomationRun: (id: string) =>
+    request<T.AutomationRun>(`/automation-runs/${id}/cancel`, { method: 'POST' }),
   graph: () => request<T.Graph>('/graph'),
   connections: (id: string) => request<T.Connections>(`/pages/${id}/connections`),
   setPageTags: (id: string, tags: string[]) =>

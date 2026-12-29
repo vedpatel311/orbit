@@ -4,7 +4,7 @@
 
 Orbit is a private workspace that runs entirely on your own computer: nested pages with a block
 editor, tasks, projects, a calendar, search, version history, backups, and an assistant that answers
-from your own notes with a model on your computer. Agents and automations are being added.
+from your own notes with a model on your computer. Agents look things up for you, and automations do things by themselves.
 
 ## Try it
 
@@ -68,6 +68,11 @@ to do, and a big task can be broken into steps. How often all this is right is m
 reading of one page, a plan for your days, a weekly review, and what changed on web pages you name. You
 can change them or make your own, and choose what each may look at. They run on your computer, only
 read while they work, and open only links you wrote yourself. Tasks they propose wait for your yes.
+
+**Automations** do things at a set time, or when a page is edited, a task is added or completed, or
+something lands in the inbox. They can run an agent, add a task, make a page or save a backup. Describe
+one in words and check it before switching it on. They run while Orbit runs and the computer is awake;
+a time that was missed is made up for once, or skipped, as you choose.
 
 Orbit opens a link in the inbox only when you press *Read this page*.
 

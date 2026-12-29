@@ -9,6 +9,7 @@ import { registerSW } from 'virtual:pwa-register'
 import { AgentsPage } from '@/features/agents/AgentsPage'
 import { RunPage } from '@/features/agents/RunPage'
 import { AssistantPage } from '@/features/assistant/AssistantPage'
+import { AutomationsPage } from '@/features/automations/AutomationsPage'
 import { CalendarPage } from '@/features/calendar/CalendarPage'
 import { HomePage } from '@/features/home/HomePage'
 import { InboxPage } from '@/features/inbox/InboxPage'
@@ -46,6 +47,7 @@ const router = createBrowserRouter([
       { path: '/knowledge', element: <KnowledgePage /> },
       { path: '/agents', element: <AgentsPage /> },
       { path: '/agents/runs/:runId', element: <RunPage /> },
+      { path: '/automations', element: <AutomationsPage /> },
       { path: '/trash', element: <TrashPage /> },
       { path: '/settings', element: <SettingsPage /> },
       {

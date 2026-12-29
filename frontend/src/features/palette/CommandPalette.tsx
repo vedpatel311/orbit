@@ -16,6 +16,7 @@ import {
   Sun,
   Trash2,
   Waypoints,
+  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import { Dialog } from 'radix-ui'
@@ -109,6 +110,12 @@ function Palette({ close }: { close: () => void }) {
       run: () => navigate('/calendar'),
     },
     { label: 'Go to Agents', words: 'ai run', icon: Bot, run: () => navigate('/agents') },
+    {
+      label: 'Go to Automations',
+      words: 'schedule trigger',
+      icon: Zap,
+      run: () => navigate('/automations'),
+    },
     {
       label: 'Go to Knowledge',
       words: 'graph map connections',

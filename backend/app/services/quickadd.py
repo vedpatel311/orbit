@@ -90,7 +90,7 @@ def find_date(text: str, today: date) -> tuple[date, tuple[int, int]] | None:
     return best
 
 
-def _recurrence(text: str, today: date) -> tuple[str, date, tuple[int, int]] | None:
+def find_repeat(text: str, today: date) -> tuple[str, date, tuple[int, int]] | None:
     match = re.search(r"\bevery (day|weekday|week|month|year)\b", text, re.IGNORECASE)
     if match:
         unit = match[1].lower()
@@ -124,7 +124,7 @@ def parse(text: str, today: date) -> Parsed:
     if match:
         result.priority = PRIORITIES[(match[1] or match[2]).lower()]
         cut(match.span())
-    repeat = _recurrence(text, today)
+    repeat = find_repeat(text, today)
     if repeat:
         result.recurrence, result.due_date, span = repeat
         cut(span)

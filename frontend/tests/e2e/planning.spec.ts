@@ -163,3 +163,36 @@ test('an urgent task is explained under Next, and gets a time in the calendar', 
   // The task, its time in the calendar, and the offers to add or ask about it.
   await expect(page.getByRole('option', { name: /Polish the trombone/ })).toHaveCount(4)
 })
+
+test('an automation is switched on, runs by itself once, and can be deleted', async ({ page }) => {
+  await page.goto('/automations')
+  await page.getByRole('button', { name: 'New automation' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Name').fill('Tell the choir')
+  await dialog.getByLabel('What starts it').selectOption('A task was completed')
+  await dialog.getByRole('button', { name: 'Add a condition' }).click()
+  await dialog.getByLabel('Value of condition 1').fill('anthem')
+  await dialog.getByLabel('Title of action 1').fill('Tell the choir about {title}')
+  await dialog.getByRole('button', { name: 'Save, switched off' }).click()
+  const row = page.getByRole('listitem').filter({ hasText: 'mentioning “anthem”' })
+  await expect(row.getByRole('switch')).not.toBeChecked()
+  await row.getByRole('switch').click()
+  await expect(row.getByRole('switch')).toBeChecked()
+
+  await page.goto('/tasks')
+  for (const title of ['Learn the anthem', 'Buy hats']) {
+    await page.getByLabel('Add a task').fill(title)
+    await page.getByLabel('Add a task').press('Enter')
+    await page.getByRole('checkbox', { name: `Complete ${title}` }).click()
+  }
+  await page.goto('/automations')
+  const history = page.getByRole('region', { name: 'History' })
+  await expect(
+    history.getByText('Added the task “Tell the choir about Learn the anthem”'),
+  ).toBeVisible({ timeout: 15_000 })
+  await expect(history.getByText(/Buy hats/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Actions for Tell the choir' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('No automations yet')).toBeVisible()
+})

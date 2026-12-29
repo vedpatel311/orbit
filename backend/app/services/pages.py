@@ -10,7 +10,7 @@ from app.core.db import new_id, utcnow
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import EntityTag, File, Page, PageLink, PageRevision
 from app.services import blocks as doc
-from app.services import search, tags
+from app.services import causes, search, tags
 
 REVISION_INTERVAL = timedelta(minutes=5)
 MAX_REVISIONS = 200
@@ -116,6 +116,7 @@ def save(
     page.title, page.content = new_title, new_content
     page.version += 1
     _sync_derived(db, page)
+    causes.happened(db, "page_edited", page.id, page.title)
     db.commit()
     return page
 

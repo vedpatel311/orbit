@@ -18,7 +18,7 @@ from app.models import (
     TaskDependency,
     TaskPage,
 )
-from app.services import activity, recurrence, search, tags
+from app.services import activity, causes, recurrence, search, tags
 
 KIND = "task"
 RECENT = timedelta(days=7)
@@ -153,6 +153,7 @@ def create(db: Session, values: dict[str, Any], commit: bool = True) -> Task:
     _set_pages(db, task, page_ids)
     _index(db, task)
     activity.record(db, KIND, task.id, "created", task.title, task.project_id)
+    causes.happened(db, "task_created", task.id, task.title)
     if status != "todo":
         _set_status(db, task, status)
     if commit:
@@ -236,6 +237,7 @@ def _set_status(db: Session, task: Task, status: str) -> None:
     done = TaskCompletion(task_id=task.id, due_date=task.due_date, start_date=task.start_date)
     db.add(done)
     activity.record(db, KIND, task.id, "completed", task.title, task.project_id)
+    causes.happened(db, "task_completed", task.id, task.title)
     if task.recurrence and _roll_forward(db, task):
         return
     task.status, task.completed_at = "done", utcnow()
