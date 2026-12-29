@@ -87,6 +87,36 @@ class FileOut(Out):
     mime: str
     size: int
     created_at: datetime
+    folder: str
+    text_state: Literal["waiting", "read", "none", "problem"]
+
+
+LinkKind = Literal["page", "project"]
+
+
+class FileLinkIn(In):
+    kind: LinkKind
+    id: str = Field(max_length=32)
+
+
+class FilePatch(In):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    folder: str | None = Field(default=None, max_length=100)
+    links: list[FileLinkIn] | None = Field(default=None, max_length=200)
+
+
+class FilePlace(Out):
+    kind: Literal["page", "project", "canvas", "inbox"]
+    id: str
+    title: str
+
+
+class FileDetail(FileOut):
+    problem: str | None
+    # The start of what could be read from it.
+    text: str
+    links: list[FilePlace]
+    used_in: list[FilePlace]
 
 
 class SearchHit(BaseModel):

@@ -9,8 +9,11 @@ from app.core.errors import NotFound
 from app.models import Page
 from app.schemas.core import (
     BackupOut,
+    FileDetail,
     FileOut,
+    FilePatch,
     Health,
+    LinkKind,
     Preferences,
     PreferencesPatch,
     SearchHit,
@@ -43,9 +46,26 @@ def upload(file: UploadFile, db: Db, config: Conf):
     return files.store(db, config, file.filename or "file", file.file)
 
 
-@router.get("/files/{file_id}", response_model=FileOut, tags=["files"])
+@router.get("/files", response_model=list[FileOut], tags=["files"])
+def list_files(db: Db, linked_kind: LinkKind | None = None, linked_id: str = ""):
+    """Every file, or those the user put with a page or project."""
+    return files.linked_to(db, linked_kind, linked_id) if linked_kind else files.listing(db)
+
+
+@router.get("/files/{file_id}", response_model=FileDetail, tags=["files"])
 def file_info(file_id: str, db: Db):
-    return files.get(db, file_id)
+    return files.describe(db, file_id)
+
+
+@router.patch("/files/{file_id}", response_model=FileDetail, tags=["files"])
+def update_file(file_id: str, body: FilePatch, db: Db):
+    files.update(db, file_id, body.model_dump())
+    return files.describe(db, file_id)
+
+
+@router.delete("/files/{file_id}", status_code=204, tags=["files"])
+def trash_file(file_id: str, db: Db):
+    files.trash(db, file_id)
 
 
 @router.get("/files/{file_id}/content", response_class=FileResponse, tags=["files"])

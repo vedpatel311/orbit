@@ -2,7 +2,7 @@ from app.models.agents import Agent, AgentRun
 from app.models.ai import ChatMessage, Chunk, Conversation, IndexTask
 from app.models.automations import Automation, AutomationRun
 from app.models.canvas import Canvas
-from app.models.core import File, Page, PageLink, PageRevision, Setting
+from app.models.core import File, FileLink, Page, PageLink, PageRevision, Setting
 from app.models.databases import CustomDatabase, DatabaseRecord
 from app.models.inbox import InboxItem
 from app.models.links import Dismissal, PageConnection
@@ -35,6 +35,7 @@ __all__ = [
     "Dismissal",
     "EntityTag",
     "File",
+    "FileLink",
     "InboxItem",
     "IndexTask",
     "Milestone",

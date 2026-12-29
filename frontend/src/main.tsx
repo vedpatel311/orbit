@@ -15,6 +15,7 @@ import { CanvasesPage } from '@/features/canvas/CanvasesPage'
 import { CanvasPage } from '@/features/canvas/CanvasPage'
 import { DatabasePage } from '@/features/databases/DatabasePage'
 import { DatabasesPage } from '@/features/databases/DatabasesPage'
+import { FilesPage } from '@/features/files/FilesPage'
 import { HomePage } from '@/features/home/HomePage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { KnowledgePage } from '@/features/knowledge/KnowledgePage'
@@ -51,6 +52,7 @@ const router = createBrowserRouter([
       { path: '/knowledge', element: <KnowledgePage /> },
       { path: '/canvas', element: <CanvasesPage /> },
       { path: '/canvas/:canvasId', element: <CanvasPage /> },
+      { path: '/files', element: <FilesPage /> },
       { path: '/databases', element: <DatabasesPage /> },
       { path: '/databases/:databaseId', element: <DatabasePage /> },
       { path: '/agents', element: <AgentsPage /> },

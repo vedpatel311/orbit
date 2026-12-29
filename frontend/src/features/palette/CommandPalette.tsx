@@ -5,6 +5,8 @@ import {
   CalendarDays,
   CircleCheck,
   CirclePlus,
+  File,
+  Files,
   Folders,
   FilePlus2,
   House,
@@ -124,6 +126,12 @@ function Palette({ close }: { close: () => void }) {
       words: 'whiteboard cards mind map',
       icon: Shapes,
       run: () => navigate('/canvas'),
+    },
+    {
+      label: 'Go to Files',
+      words: 'documents uploads pdf drive',
+      icon: Files,
+      run: () => navigate('/files'),
     },
     {
       label: 'Go to Automations',
@@ -287,6 +295,7 @@ const HIT_ICONS: Record<string, LucideIcon> = {
   event: CalendarDays,
   record: Rows3,
   canvas: Shapes,
+  file: File,
 }
 
 function HitIcon({ hit, icon }: { hit: SearchHit; icon: string | null }) {

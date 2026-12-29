@@ -10,6 +10,7 @@ from app.models import (
     CustomDatabase,
     DatabaseRecord,
     EntityTag,
+    File,
     Project,
     Task,
 )
@@ -21,6 +22,7 @@ MODELS = {
     "database": CustomDatabase,
     "record": DatabaseRecord,
     "canvas": Canvas,
+    "file": File,
 }
 
 

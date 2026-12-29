@@ -37,7 +37,27 @@ export type SearchHit = {
   match: 'keyword' | 'meaning'
 }
 
-export type StoredFile = { id: string; name: string; mime: string; size: number }
+export type StoredFile = {
+  id: string
+  name: string
+  mime: string
+  size: number
+  created_at: string
+  folder: string
+  text_state: 'waiting' | 'read' | 'none' | 'problem'
+}
+export type FilePlace = { kind: 'page' | 'project' | 'canvas' | 'inbox'; id: string; title: string }
+export type FileDetail = StoredFile & {
+  problem: string | null
+  text: string
+  links: FilePlace[]
+  used_in: FilePlace[]
+}
+export type FilePatch = {
+  name?: string
+  folder?: string
+  links?: { kind: 'page' | 'project'; id: string }[]
+}
 
 export type Theme = 'system' | 'light' | 'dark'
 export type Preferences = {
@@ -147,7 +167,7 @@ export type Occurrence = CalendarEvent & { occurrence: string }
 export type EventInput = Partial<Omit<CalendarEvent, 'id'>>
 
 export type TrashItem = {
-  kind: 'task' | 'project' | 'event' | 'database' | 'record' | 'canvas'
+  kind: 'task' | 'project' | 'event' | 'database' | 'record' | 'canvas' | 'file'
   id: string
   title: string
   deleted_at: string

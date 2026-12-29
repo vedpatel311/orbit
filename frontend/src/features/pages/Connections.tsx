@@ -7,6 +7,7 @@ import { PageIcon } from '@/components/PageIcon'
 import { TagEditor } from '@/components/TagEditor'
 import { Button, IconButton } from '@/components/ui'
 import { useAiStatus } from '@/features/assistant/useAi'
+import { LinkedFiles } from '@/features/files/LinkedFiles'
 import { api } from '@/services/api'
 import { useUi } from '@/stores/ui'
 import type { RelatedPage } from '@/types'
@@ -131,9 +132,9 @@ export function PageConnections({ pageId, className }: { pageId: string; classNa
     queryFn: () => api.backlinks(pageId),
   })
   const { connected = [], related = [] } = data ?? {}
-  if (!backlinks.length && !connected.length && !related.length) return <div className="h-32" />
   return (
-    <div className={cx(className, 'pt-4 pb-24')}>
+    <div className={cx(className, 'min-h-32 pt-4 pb-24')}>
+      <LinkedFiles kind="page" id={pageId} />
       {backlinks.length > 0 && (
         <Group
           title={`Linked from ${backlinks.length === 1 ? '1 page' : `${backlinks.length} pages`}`}

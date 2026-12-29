@@ -2,6 +2,7 @@ import {
   Bot,
   CalendarDays,
   CircleCheck,
+  Files,
   Folders,
   House,
   Inbox,
@@ -84,6 +85,7 @@ export function Sidebar() {
         <NavRow to="/databases" icon={Table2} label="Databases" within />
         <NavRow to="/canvas" icon={Shapes} label="Canvas" within />
         <NavRow to="/knowledge" icon={Waypoints} label="Knowledge" />
+        <NavRow to="/files" icon={Files} label="Files" />
         <NavRow to="/agents" icon={Bot} label="Agents" within />
         <NavRow to="/automations" icon={Zap} label="Automations" />
       </div>

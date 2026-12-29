@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Orbit: a local-first, AI-native personal workspace"
 requires-python = ">=3.12,<3.14"
 dependencies = [
+  "defusedxml>=0.7.1",
   "fastapi>=0.170,<0.180",
   "uvicorn[standard]>=0.58",
   "sqlalchemy>=2.1,<2.2",

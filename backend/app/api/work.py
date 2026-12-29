@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Query, Response, UploadFile
 from pydantic import AwareDatetime
 
-from app.api.deps import Ai, Db
+from app.api.deps import Ai, Conf, Db
 from app.core.errors import TooLarge
 from app.schemas.work import (
     ActivityOut,
@@ -44,6 +44,7 @@ from app.services import (
     canvases,
     databases,
     events,
+    files,
     planning,
     projects,
     quickadd,
@@ -260,10 +261,13 @@ def restore_item(kind: TrashKind, entity_id: str, db: Db):
         "database": databases.restore,
         "record": databases.restore_record,
         "canvas": canvases.restore,
+        "file": files.restore,
     }
     restore[kind](db, entity_id)
 
 
 @other_api.delete("/trash/{kind}/{entity_id}", status_code=204, tags=["trash"])
-def delete_item(kind: TrashKind, entity_id: str, db: Db):
+def delete_item(kind: TrashKind, entity_id: str, db: Db, config: Conf):
+    if kind == "file":
+        return files.delete_forever(db, config, entity_id)
     trash.delete_forever(db, kind, entity_id)

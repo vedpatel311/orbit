@@ -57,6 +57,25 @@ class File(IdMixin, TimestampMixin, Base):
     mime: Mapped[str] = mapped_column(String(127))
     size: Mapped[int]
     sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    folder: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    # "waiting" to be read, "read", "none" for kinds without text, or "problem"
+    text_state: Mapped[str] = mapped_column(
+        String(16), default="waiting", server_default="waiting", index=True
+    )
+    problem: Mapped[str | None] = mapped_column(Text)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, index=True)
+
+
+class FileLink(Base):
+    """A file the user put with a page or project, besides those shown inside a page."""
+
+    __tablename__ = "file_links"
+
+    file_id: Mapped[str] = mapped_column(
+        ForeignKey("files.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    entity_id: Mapped[str] = mapped_column(String(32), primary_key=True, index=True)
 
 
 class Setting(Base):

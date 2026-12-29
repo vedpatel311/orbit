@@ -72,6 +72,12 @@ A backup is made automatically before any migration of existing data.
 column id. Every value is checked against its column on the way in. A design from the model is only a list
 of known column types, never code. Filtering and sorting happen in the browser (`databases/logic.ts`).
 
+## Files
+
+A file is stored under the hash of its content, so the same file is kept once. `files.step` reads new files in
+the background and puts their text in the search index; Office files are unpacked with a size limit and a
+parser that refuses entity tricks. A file that a page, canvas or waiting inbox item shows can't be deleted.
+
 ## Canvas
 
 A canvas is one row with its cards and links as JSON and a version, saved as a whole after each change; a

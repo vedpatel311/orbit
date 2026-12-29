@@ -8,6 +8,7 @@ import { Tabs, TextArea } from '@/components/fields'
 import { OrbitRing } from '@/components/OrbitRing'
 import { PageIcon } from '@/components/PageIcon'
 import { Empty, IconButton, Menu, Problem } from '@/components/ui'
+import { LinkedFiles } from '@/features/files/LinkedFiles'
 import { usePages } from '@/features/pages/usePages'
 import { Board } from '@/features/tasks/Board'
 import { QuickAdd } from '@/features/tasks/QuickAdd'
@@ -197,6 +198,7 @@ function Loaded({ project }: { project: ProjectDetail }) {
             />
           </section>
           <Milestones project={project} change={change} />
+          <LinkedFiles kind="project" id={project.id} />
           <Links
             title="Pages"
             add="Link a page"

@@ -202,6 +202,16 @@ export const api = {
     body.append('file', file)
     return request<T.StoredFile>('/files', { method: 'POST', body })
   },
+  files: (linked?: { kind: 'page' | 'project'; id: string }) =>
+    request<T.StoredFile[]>(
+      linked ? `/files?linked_kind=${linked.kind}&linked_id=${linked.id}` : '/files',
+    ),
+  file: (id: string) => request<T.FileDetail>(`/files/${id}`),
+  updateFile: (id: string, body: T.FilePatch) =>
+    request<T.FileDetail>(`/files/${id}`, { method: 'PATCH', body }),
+  deleteFile: (id: string) => request<void>(`/files/${id}`, { method: 'DELETE' }),
+  searchFiles: (q: string, signal?: AbortSignal) =>
+    request<T.SearchHit[]>(`/search?kind=file&limit=100&q=${encodeURIComponent(q)}`, { signal }),
   inbox: (done = false) => request<T.InboxItem[]>(`/inbox?done=${done}`),
   inboxCount: () => request<number>('/inbox/count'),
   addToInbox: (text: string) => request<T.InboxItem>('/inbox', { method: 'POST', body: { text } }),

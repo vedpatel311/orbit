@@ -84,6 +84,10 @@ filters and sorting. Import and export CSV, or describe one in words and look it
 group cards, suggest connections, pull out key concepts or draw a mind map of a page. Any canvas can
 become a page that keeps every word.
 
+**Files** keeps everything you upload, once each, with folders, previews and links to pages and projects.
+Text in PDF, Word, Excel, PowerPoint, CSV and text files can be searched and asked about. Scanned pages
+can't be read yet.
+
 Orbit opens a link in the inbox only when you press *Read this page*.
 
 Search can also find notes that say the same thing in other words. Run `./scripts/setup.sh --ai`

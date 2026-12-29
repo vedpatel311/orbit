@@ -20,7 +20,7 @@ from app.core.errors import error_response, install_error_handlers
 from app.core.migrate import upgrade
 from app.core.security import LocalGuard
 from app.core.worker import Worker
-from app.services import agents, automations, inbox_reader, living
+from app.services import agents, automations, files, inbox_reader, living
 
 log = logging.getLogger("orbit")
 
@@ -44,7 +44,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         upgrade(config)
         app.state.database = Database(config.db_path)
         app.state.ai = AiRuntime(config, app.state.database)
-        worker = Worker([app.state.ai.index_step, lambda: inbox_reader.step(app.state.ai, config)])
+        worker = Worker(
+            [
+                app.state.ai.index_step,
+                lambda: inbox_reader.step(app.state.ai, config),
+                lambda: files.step(app.state.database, config),
+            ]
+        )
         # Apart from the other work, because a run can take minutes.
         runner = Worker([lambda: agents.step(app.state.ai, runner.closing)], idle=1)
         clock = Worker(

@@ -12,7 +12,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.db import utcnow
-from app.models import CalendarEvent, Canvas, DatabaseRecord, Page, Project, Task
+from app.models import CalendarEvent, Canvas, DatabaseRecord, File, Page, Project, Task
 from app.services import semantic
 from app.services.semantic import SemanticIndex
 
@@ -26,6 +26,7 @@ MODELS = {
     "event": CalendarEvent,
     "record": DatabaseRecord,
     "canvas": Canvas,
+    "file": File,
 }
 # Reciprocal rank fusion: a result's place in each list counts, not the lists' unlike scores.
 RANK_OFFSET = 60

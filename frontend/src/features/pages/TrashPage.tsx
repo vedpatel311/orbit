@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CircleCheck, Folders, Rows3, Shapes, Table2 } from 'lucide-react'
+import { CalendarDays, CircleCheck, File, Folders, Rows3, Shapes, Table2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { PageIcon } from '@/components/PageIcon'
@@ -18,6 +18,7 @@ const ICONS = {
   database: Table2,
   record: Rows3,
   canvas: Shapes,
+  file: File,
 }
 
 export function TrashPage() {
