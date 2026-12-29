@@ -32,6 +32,8 @@ type Live = {
   sources: Source[]
   text: string
   error?: string
+  /** How many messages came before it. The stored answer arrives while this one still shows. */
+  after: number
 }
 
 const stored = (id: string) => ({
@@ -59,7 +61,7 @@ export function AssistantPage() {
 
   // Leaving the screen stops the model; what it wrote so far is kept.
   useEffect(() => () => running.current?.abort(), [])
-  const messages = conversationId ? (chat.data ?? []) : []
+  const messages = (conversationId && chat.data?.slice(0, shown?.after)) || []
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
   }, [messages.length, shown?.text, shown?.question])
@@ -67,7 +69,7 @@ export function AssistantPage() {
   const ask = async (question: string) => {
     const stop = new AbortController()
     running.current = stop
-    let turn: Live = { conversationId, question, sources: [], text: '' }
+    let turn: Live = { conversationId, question, sources: [], text: '', after: messages.length }
     const show = (change: Partial<Live>) => setLive((turn = { ...turn, ...change }))
     show({})
     setDraft('')

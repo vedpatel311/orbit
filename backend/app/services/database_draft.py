@@ -13,8 +13,8 @@ from app.services.databases import CHOICES, option
 RULES = """Design a small database from the user's description.
 
 name: a short name for the database.
-title: the main column, which tells one record from another. Use the first thing the user names \
-if it does that, or else what one record is called.
+title: the main column, holding the name of who or what a record is about. Use the user's own word \
+for it if they name one, or else what one record is called.
 columns: every other thing the user wants to keep. Include each one they name, and add none they \
 don't need. Don't repeat the title.
 
