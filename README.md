@@ -60,7 +60,8 @@ too, except for reading pictures.
 
 With the search model, a page also shows tags that fit and pages that may be related, with the reason.
 *Knowledge* draws pages, projects and tags as a map: what you connected as solid lines, Orbit's
-suggestions as dashed ones, and why. In a page's menu, *Find tasks with AI* lists what you still have
+suggestions as dashed ones, and why. Orbit learns from the ones you accept and dismiss, once
+there are at least 30 and only if that ranks better than before; *Settings > AI* shows the numbers. In a page's menu, *Find tasks with AI* lists what you still have
 to do, and a big task can be broken into steps. How often all this is right is measured in
 `evaluations/`.
 

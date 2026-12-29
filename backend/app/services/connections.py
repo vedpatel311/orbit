@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, defer
 from app.ai.provider import Provider, complete_as
 from app.core.errors import Invalid
 from app.models import Dismissal, EntityTag, Page, PageConnection, PageLink, Tag
-from app.services import pages, tags
+from app.services import learning, pages, tags
 from app.services.semantic import SemanticIndex
 
 # Chosen in evaluations/suggest_eval.py.
@@ -47,7 +47,9 @@ def overview(db: Session, page_id: str, index: SemanticIndex | None) -> dict:
     ):
         turned_down[kind].add(value)
     known = _known(db, page) | turned_down["page"]
-    chosen = [(i, s) for i, s in similar if s >= LEAST_RELATED and i not in known][:MOST]
+    chosen = _useful(
+        db, page, [(i, s) for i, s in similar if s >= LEAST_RELATED and i not in known]
+    )
     titles = {p["id"]: p for p in _brief(db, [i for i, _ in chosen])}
     others = tags.for_entities(db, "page", [i for i, _ in chosen])
     for other_id, score in chosen:
@@ -59,6 +61,30 @@ def overview(db: Session, page_id: str, index: SemanticIndex | None) -> dict:
     skip = {n.casefold() for n in names} | turned_down["tag"]
     result["suggested_tags"] = suggest_tags(db, page, similar, skip)
     return result
+
+
+def _useful(
+    db: Session, page: Page, candidates: list[tuple[str, float]]
+) -> list[tuple[str, float]]:
+    """The best candidates: by likeness, or by what the user's answers taught."""
+    learned = learning.learn(db) if candidates else None
+    if not learned or not learned.active:
+        return candidates[:MOST]
+    facts = learning.measure(db, page, dict(candidates[:50]))
+    chance = {i: learned.chance(f) for i, f in facts.items()}
+    likely = [(i, s) for i, s in candidates if chance.get(i, 0) >= learning.LEAST_CHANCE]
+    return sorted(likely, key=lambda c: -chance[c[0]])[:MOST]
+
+
+def answer(
+    db: Session, page_id: str, other_id: str, accepted: bool, index: SemanticIndex | None
+) -> None:
+    """Keep what the user decided about a suggestion, to learn from. The caller commits."""
+    page = pages.get(db, page_id)
+    likeness = dict(index.similar_pages(db, page_id, LEAST_RELATED)) if index else {}
+    if other_id in likeness:  # Else it wasn't Orbit's suggestion.
+        facts = learning.measure(db, page, {other_id: likeness[other_id]})
+        learning.record(db, page_id, other_id, accepted, facts[other_id])
 
 
 def suggest_tags(
@@ -134,7 +160,7 @@ def set_tags(db: Session, page_id: str, names: list[str]) -> list[str]:
     return tags.for_entities(db, "page", [page_id])[page_id]
 
 
-def connect(db: Session, page_id: str, other_id: str) -> None:
+def connect(db: Session, page_id: str, other_id: str, index: SemanticIndex | None = None) -> None:
     if page_id == other_id:
         raise Invalid("A page can't be connected to itself.")
     for each in (page_id, other_id):
@@ -142,22 +168,35 @@ def connect(db: Session, page_id: str, other_id: str) -> None:
     first, second = sorted((page_id, other_id))
     if db.get(PageConnection, (first, second)) is None:
         db.add(PageConnection(first_id=first, second_id=second))
+        answer(db, page_id, other_id, True, index)
     db.commit()
 
 
 def disconnect(db: Session, page_id: str, other_id: str) -> None:
     if found := db.get(PageConnection, tuple(sorted((page_id, other_id)))):
         db.delete(found)
+        learning.take_back(db, page_id, other_id, True)
         db.commit()
 
 
-def dismiss(db: Session, page_id: str, kind: str, value: str, on: bool) -> None:
+def dismiss(
+    db: Session,
+    page_id: str,
+    kind: str,
+    value: str,
+    on: bool,
+    index: SemanticIndex | None = None,
+) -> None:
     pages.get(db, page_id)
     pairs = [(page_id, value.casefold() if kind == "tag" else value)]
     if kind == "page":
         pages.get(db, value)
         # Being related goes both ways, and so does turning it down.
         pairs.append((value, page_id))
+        if on:
+            answer(db, page_id, value, False, index)
+        else:
+            learning.take_back(db, page_id, value, False)
     for owner, target in pairs:
         found = db.get(Dismissal, (owner, kind, target))
         if on and found is None:

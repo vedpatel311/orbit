@@ -9,6 +9,7 @@ import { useUi } from '@/stores/ui'
 import type { AiSettings, AiStatus } from '@/types'
 import { cx, formatBytes } from '@/utils'
 
+import { Learned } from './Learned'
 import { Choice, Row, Section } from './parts'
 
 const SUGGESTED = 'qwen3.5:4b'
@@ -165,6 +166,9 @@ export function AiSection() {
           />
         </Row>
       )}
+      {status.data.search_model === 'ready' &&
+        settings.semantic_search &&
+        settings.suggest_connections && <Learned />}
     </Section>
   )
 }

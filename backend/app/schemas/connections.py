@@ -69,3 +69,17 @@ class Graph(Out):
     edges: list[GraphEdge]
     topics: list[Topic]
     left_out: int
+
+
+class LearningOut(Out):
+    """What Orbit learned from the answers to its suggested connections."""
+
+    accepted: int
+    dismissed: int
+    needed: int
+    needed_of_each: int
+    active: bool
+    # Share of pairs of one accepted and one dismissed suggestion that are ranked the right way
+    # round: on answers held back from learning, and by likeness alone.
+    score: float | None
+    baseline: float | None

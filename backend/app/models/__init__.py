@@ -5,7 +5,7 @@ from app.models.canvas import Canvas
 from app.models.core import File, FileLink, Page, PageLink, PageRevision, Setting
 from app.models.databases import CustomDatabase, DatabaseRecord
 from app.models.inbox import InboxItem
-from app.models.links import Dismissal, PageConnection
+from app.models.links import Dismissal, Feedback, PageConnection
 from app.models.living import LivingPage
 from app.models.work import (
     Activity,
@@ -34,6 +34,7 @@ __all__ = [
     "Conversation",
     "Dismissal",
     "EntityTag",
+    "Feedback",
     "File",
     "FileLink",
     "InboxItem",

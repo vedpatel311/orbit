@@ -72,6 +72,13 @@ A backup is made automatically before any migration of existing data.
 column id. Every value is checked against its column on the way in. A design from the model is only a list
 of known column types, never code. Filtering and sorting happen in the browser (`databases/logic.ts`).
 
+## Learning from answers
+
+`services/learning.py` keeps each accepted or dismissed connection with a few facts about the two pages, and
+fits a small logistic regression. It decides the order of suggestions only with 30 answers or more, and only
+if it beats likeness alone on answers it held back. `evaluations/feedback_eval.py` measures it with a pretend
+user, where the gain was small.
+
 ## Files
 
 A file is stored under the hash of its content, so the same file is kept once. `files.step` reads new files in

@@ -92,6 +92,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         pages.router,
         connections.router,
         connections.graph_api,
+        connections.learning_api,
         system.router,
         work.tasks_api,
         work.projects_api,

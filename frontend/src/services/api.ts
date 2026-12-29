@@ -95,6 +95,8 @@ export const api = {
   deleteForever: (id: string) => request<void>(`/pages/trash/${id}`, { method: 'DELETE' }),
   backlinks: (id: string) =>
     request<Pick<PageSummary, 'id' | 'title' | 'icon'>[]>(`/pages/${id}/backlinks`),
+  learning: () => request<T.Learning>('/learning'),
+  forgetLearning: () => request<void>('/learning', { method: 'DELETE' }),
   agents: () => request<T.Agent[]>('/agents'),
   agentTools: () => request<T.AgentTool[]>('/agents/tools'),
   createAgent: (body: T.AgentInput) => request<T.Agent>('/agents', { method: 'POST', body }),

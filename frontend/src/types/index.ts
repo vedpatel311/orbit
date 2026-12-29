@@ -484,3 +484,13 @@ export type CanvasSummary = { id: string; name: string; cards: number; updated_a
 export type CanvasPatch = Partial<Pick<Canvas, 'name' | 'cards' | 'links' | 'version'>>
 export type CardGroup = { name: string; cards: string[] }
 export type MindMap = { title: string; branches: { text: string; children: string[] }[] }
+
+export type Learning = {
+  accepted: number
+  dismissed: number
+  needed: number
+  needed_of_each: number
+  active: boolean
+  score: number | null
+  baseline: number | null
+}
