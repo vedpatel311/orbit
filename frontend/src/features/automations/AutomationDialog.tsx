@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { inputClass, Select } from '@/components/fields'
 import { Button, Dialog, IconButton } from '@/components/ui'
 import { useAgents } from '@/features/agents/useAgents'
+import { useDatabases } from '@/features/databases/useDatabases'
 import { useProjects } from '@/features/tasks/useTasks'
 import type { Action, AutomationInput, Condition, Trigger } from '@/types'
 import { cx } from '@/utils'
@@ -21,6 +22,14 @@ export const BLANK: AutomationInput = {
   missed: 'run',
 }
 
+/** Whether a condition can ever be met by what starts the automation. */
+function fits(kind: Trigger['kind'], field: Condition['field']) {
+  if (kind === 'schedule') return false
+  if (field === 'database') return kind === 'record_added'
+  if (field === 'project') return kind.startsWith('task_')
+  return field === 'text' || kind === 'page_edited' || kind.startsWith('task_')
+}
+
 export function AutomationDialog({
   id,
   start,
@@ -35,10 +44,17 @@ export function AutomationDialog({
   const [form, setForm] = useState(start)
   const agents = useAgents().data ?? []
   const projects = useProjects().data ?? []
+  const databases = useDatabases().data ?? []
   const { save } = useAutomationActions()
   const set = (change: Partial<AutomationInput>) => setForm({ ...form, ...change })
   const { trigger, conditions, actions } = form
-  const onTasks = trigger.kind.startsWith('task_')
+  // The first one is where choosing "only in" starts.
+  const places = (kind: Trigger['kind'], field: string) =>
+    field === 'database' && kind === 'record_added'
+      ? databases
+      : field === 'project' && kind.startsWith('task_')
+        ? projects
+        : []
 
   const submit = (enabled: boolean) => {
     const { name, missed } = form
@@ -64,7 +80,7 @@ export function AutomationDialog({
       wide="medium"
       onClose={onClose}
       title={id ? 'Change automation' : 'New automation'}
-      description={sentence(form, agents, projects)}
+      description={sentence(form, agents, projects, databases)}
     >
       <form
         className="space-y-5 text-[13px]"
@@ -102,7 +118,7 @@ export function AutomationDialog({
                 const kind = e.target.value as Trigger['kind']
                 set({
                   trigger: kind === 'schedule' ? BLANK.trigger : { kind },
-                  conditions: kind === 'schedule' ? [] : conditions,
+                  conditions: conditions.filter((c) => fits(kind, c.field)),
                 })
               }}
             >
@@ -175,6 +191,12 @@ export function AutomationDialog({
                   Starts when you haven’t changed the page for five minutes.
                 </p>
               )}
+              {trigger.kind === 'record_added' && (
+                <p className="text-xs text-faint">
+                  Starts two minutes after you add a row, so you can fill it in. Imported rows don’t
+                  count.
+                </p>
+              )}
               {conditions.map((condition, n) => (
                 <div key={n} className="flex items-center gap-2">
                   <Select
@@ -184,26 +206,29 @@ export function AutomationDialog({
                     onChange={(e) =>
                       setCondition(n, {
                         field: e.target.value as Condition['field'],
-                        value: e.target.value === 'project' ? (projects[0]?.id ?? '') : '',
+                        value: places(trigger.kind, e.target.value)[0]?.id ?? '',
                       })
                     }
                   >
                     <option value="text">only if it mentions</option>
-                    {trigger.kind !== 'inbox_added' && (
-                      <option value="tag">only with the tag</option>
-                    )}
-                    {(onTasks || condition.field === 'project') && (
+                    {fits(trigger.kind, 'tag') && <option value="tag">only with the tag</option>}
+                    {(places(trigger.kind, 'project').length > 0 ||
+                      condition.field === 'project') && (
                       <option value="project">only in the project</option>
                     )}
+                    {(places(trigger.kind, 'database').length > 0 ||
+                      condition.field === 'database') && (
+                      <option value="database">only in the database</option>
+                    )}
                   </Select>
-                  {condition.field === 'project' ? (
+                  {condition.field === 'project' || condition.field === 'database' ? (
                     <Select
                       boxed
-                      aria-label={`Project of condition ${n + 1}`}
+                      aria-label={`Place of condition ${n + 1}`}
                       value={condition.value}
                       onChange={(e) => setCondition(n, { ...condition, value: e.target.value })}
                     >
-                      {projects.map((p) => (
+                      {(condition.field === 'project' ? projects : databases).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
                         </option>

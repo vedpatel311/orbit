@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.db import new_id, utcnow
 from app.core.errors import Conflict, Invalid, NotFound
 from app.models import CustomDatabase, DatabaseRecord, Page
-from app.services import search
+from app.services import causes, search
 
 KIND = "record"
 MOST_RECORDS = 10_000
@@ -387,6 +387,8 @@ def create_record(db: Session, database_id: str, title: str, values: dict) -> Da
     if count >= MOST_RECORDS:
         raise Invalid(f"A database holds at most {MOST_RECORDS:,} records.")
     record = add(db, database, title, values, (last or 0) + 1)
+    # Its title is often still to come, so the history names the database.
+    causes.happened(db, "record_added", record.id, f"in {database.name}")
     db.commit()
     return record
 

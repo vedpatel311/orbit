@@ -7,6 +7,7 @@ import { inputClass } from '@/components/fields'
 import { Button, Dialog, Empty, IconButton, Menu, Problem } from '@/components/ui'
 import { useAgents } from '@/features/agents/useAgents'
 import { useAiStatus } from '@/features/assistant/useAi'
+import { useDatabases } from '@/features/databases/useDatabases'
 import { useOpenEntity } from '@/features/palette/useOpenEntity'
 import { useProjects } from '@/features/tasks/useTasks'
 import { TopBar } from '@/layouts/TopBar'
@@ -35,6 +36,7 @@ export function AutomationsPage() {
   const runs = useAutomationRuns()
   const agents = useAgents().data ?? []
   const projects = useProjects().data ?? []
+  const databases = useDatabases().data ?? []
   const model = useAiStatus().data?.ready ?? false
   const toast = useUi((s) => s.toast)
   const { save, remove, run } = useAutomationActions()
@@ -110,7 +112,7 @@ export function AutomationsPage() {
                   <div className={cx('min-w-0 flex-1', !item.enabled && 'opacity-60')}>
                     <h2 className="text-[13px] font-medium">{item.name}</h2>
                     <p className="mt-0.5 text-[13px] text-soft">
-                      {sentence(item, agents, projects)}
+                      {sentence(item, agents, projects, databases)}
                     </p>
                     {item.next_run_at && (
                       <p className="mt-0.5 text-xs text-faint">

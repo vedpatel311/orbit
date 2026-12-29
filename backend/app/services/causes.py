@@ -17,9 +17,12 @@ EVENTS = {
     "task_created": ("task", "A task was added"),
     "task_completed": ("task", "A task was completed"),
     "inbox_added": ("inbox", "Something was put in the inbox"),
+    "file_added": ("file", "A file was added"),
+    "record_added": ("record", "A row was added"),
 }
 # Writing comes in bursts, so an edited page is left alone for a while first.
-SETTLE = {"page_edited": timedelta(minutes=5)}
+# A new row starts empty and is filled in cell by cell.
+SETTLE = {"page_edited": timedelta(minutes=5), "record_added": timedelta(minutes=2)}
 MOST_AN_HOUR = 30
 KEEP_RUNS = 100
 ACTIVE = ("waiting", "running")

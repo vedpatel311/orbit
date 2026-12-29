@@ -339,11 +339,12 @@ export type AgentRun = {
   ended_at: string | null
 }
 
-export type AutomationEvent = 'page_edited' | 'task_created' | 'task_completed' | 'inbox_added'
+export type AutomationEvent =
+  'page_edited' | 'task_created' | 'task_completed' | 'inbox_added' | 'file_added' | 'record_added'
 export type Trigger =
   | { kind: 'schedule'; repeat: string | null; time: string; from?: string | null }
   | { kind: AutomationEvent }
-export type Condition = { field: 'text' | 'tag' | 'project'; value: string }
+export type Condition = { field: 'text' | 'tag' | 'project' | 'database'; value: string }
 export type Action =
   | { kind: 'agent'; agent_id: string; task: string }
   | { kind: 'task'; title: string; due_in_days: number | null; project_id: string | null }

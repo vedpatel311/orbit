@@ -7,6 +7,8 @@ export const STARTS: Record<Trigger['kind'], string> = {
   task_created: 'A task was added',
   task_completed: 'A task was completed',
   inbox_added: 'Something was put in the inbox',
+  file_added: 'A file was added',
+  record_added: 'A row was added to a database',
 }
 
 export const DOES: Record<Action['kind'], string> = {
@@ -42,6 +44,7 @@ export function sentence(
   { trigger, conditions, actions }: AutomationInput | Automation,
   agents: Agent[],
   projects: Project[],
+  databases: { id: string; name: string }[] = [],
 ) {
   const when =
     trigger.kind === 'schedule'
@@ -50,6 +53,8 @@ export function sentence(
   const only = conditions.map(({ field, value }) => {
     if (field === 'tag') return `tagged #${value.replace(/^#/, '')}`
     if (field === 'text') return `mentioning “${value}”`
+    if (field === 'database')
+      return `in ${databases.find((d) => d.id === value)?.name ?? 'a database that is gone'}`
     return `in ${projects.find((p) => p.id === value)?.name ?? 'a project that is gone'}`
   })
   const does = actions.map((action) => {

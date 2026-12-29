@@ -15,12 +15,32 @@ from sqlalchemy.orm import Session
 from app.core.config import Config
 from app.core.db import Database, utcnow
 from app.core.errors import Conflict, Invalid, NotFound, OrbitError
-from app.models import Agent, AgentRun, Automation, AutomationRun, InboxItem, Page, Project, Task
-from app.services import agents, backups, blocks, pages, recurrence, tags, tasks
+from app.models import (
+    Agent,
+    AgentRun,
+    Automation,
+    AutomationRun,
+    CustomDatabase,
+    DatabaseRecord,
+    File,
+    InboxItem,
+    Page,
+    Project,
+    Task,
+)
+from app.services import agents, backups, blocks, pages, recurrence, search, tags, tasks
 from app.services.causes import ACTIVE, EVENTS, queue, quiet
 
 log = logging.getLogger("orbit")
 
+MODELS = {
+    "page": Page,
+    "task": Task,
+    "inbox": InboxItem,
+    "file": File,
+    "record": DatabaseRecord,
+}
+TAGGED = ("page", "task")
 RETRY_AFTER = (timedelta(minutes=1), timedelta(minutes=10))
 LATE = timedelta(minutes=10)
 
@@ -74,6 +94,11 @@ def _prepare(db: Session, automation: Automation) -> None:
         if automation.conditions:
             raise Invalid("Conditions only work when something in Orbit starts the automation.")
     automation.trigger = trigger
+    for condition in automation.conditions:
+        if condition["field"] == "database":
+            found = db.get(CustomDatabase, condition["value"])
+            if found is None or found.deleted_at:
+                raise Invalid("The database of this automation doesn't exist any more.")
     if not automation.actions:
         raise Invalid("Choose something for the automation to do.")
     for action in automation.actions:
@@ -122,34 +147,49 @@ def run_now(db: Session, automation_id: str) -> AutomationRun:
 
 def _latest(db: Session, automation: Automation):
     event = automation.trigger["kind"]
-    model = {"page": Page, "task": Task, "inbox": InboxItem}[EVENTS[event][0]]
-    query = select(model).order_by(model.updated_at.desc()).limit(200)
+    model = MODELS[EVENTS[event][0]]
+    # Files don't change.
+    latest = model.created_at if model is File else model.updated_at
+    query = select(model).order_by(latest.desc()).limit(200)
     if model is not InboxItem:
         query = query.where(model.deleted_at.is_(None))
     if event == "task_completed":
         query = query.where(model.completed_at.is_not(None))
     for entity in db.scalars(query):
         if _fits(db, automation, EVENTS[event][0], entity):
-            return entity, entity.title
+            return entity, _title(entity)
     return None
 
 
 def _entity(db: Session, kind: str | None, entity_id: str | None):
-    model = {"page": Page, "task": Task, "inbox": InboxItem}.get(kind or "")
+    model = MODELS.get(kind or "")
     entity = db.get(model, entity_id) if model else None
     return None if entity is None or getattr(entity, "deleted_at", None) else entity
+
+
+def _title(entity) -> str:
+    return entity.name if isinstance(entity, File) else entity.title
+
+
+def _words(db: Session, kind: str, entity) -> str:
+    if kind in ("file", "record"):
+        return "\n".join(search.entry(db, kind, entity.id) or ("", ""))
+    body = {"page": "plain_text", "task": "description", "inbox": "original"}[kind]
+    return f"{entity.title}\n{getattr(entity, body)}"
 
 
 def _fits(db: Session, automation: Automation, kind: str, entity) -> bool:
     for condition in automation.conditions:
         value = condition["value"]
         if condition["field"] == "text":
-            body = {"page": "plain_text", "task": "description", "inbox": "original"}[kind]
-            if value.casefold() not in f"{entity.title}\n{getattr(entity, body)}".casefold():
+            if value.casefold() not in _words(db, kind, entity).casefold():
                 return False
         elif condition["field"] == "tag":
-            names = tags.for_entities(db, kind, [entity.id])[entity.id] if kind != "inbox" else []
+            names = tags.for_entities(db, kind, [entity.id])[entity.id] if kind in TAGGED else []
             if value.lstrip("#").casefold() not in [n.casefold() for n in names]:
+                return False
+        elif condition["field"] == "database":
+            if getattr(entity, "database_id", None) != value:
                 return False
         elif getattr(entity, "project_id", None) != value:
             return False
@@ -270,6 +310,8 @@ def _act(database: Database, config: Config, run_id: str) -> bool:
             return False
         automation = db.get(Automation, run.automation_id)
         entity = _entity(db, run.kind, run.entity_id)
+        if isinstance(entity, File) and entity.text_state == "waiting":
+            return False  # Until it was read, nobody knows what it says.
         if not run.steps:
             if run.kind and entity is None:
                 _end(run, "skipped", "What started it is gone.")
@@ -306,7 +348,7 @@ def _act(database: Database, config: Config, run_id: str) -> bool:
 
 def _filled(text: str, entity) -> str:
     today = utcnow().astimezone()
-    title = (entity.title or "Untitled") if entity is not None else ""
+    title = (_title(entity) or "Untitled") if entity is not None else ""
     return text.replace("{title}", title).replace("{date}", f"{today.day} {today:%B %Y}")
 
 

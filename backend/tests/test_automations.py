@@ -7,7 +7,7 @@ from fakes import FakeProvider
 
 from app.core.db import utcnow
 from app.models import Automation, AutomationRun
-from app.services import agents, automations, causes
+from app.services import agents, automations, causes, files
 
 A, R, T = "/api/v1/automations", "/api/v1/automation-runs", "/api/v1/tasks"
 REMIND = {"kind": "task", "title": "Check {title}", "due_in_days": 1}
@@ -209,3 +209,48 @@ def test_what_the_words_say_wins_over_the_model(client, wish, trigger, condition
     made = client.post(f"{A}/draft", json={"text": wish}).json()["automation"]
     assert made["trigger"] | trigger == made["trigger"]
     assert [(c["field"], c["value"]) for c in made["conditions"]] == conditions
+
+
+def test_a_file_starts_it_once_it_was_read(client, config, make, work):
+    make({"kind": "file_added"}, REMIND, conditions=[{"field": "text", "value": "deposit"}])
+    for name, text in (("lease.txt", b"The deposit is 900"), ("other.txt", b"Nothing here")):
+        client.post("/api/v1/files", files={"file": (name, text)})
+    assert {r["status"] for r in work()} == {"waiting"}
+    while files.step(client.app.state.database, config):
+        pass
+    assert [r["reason"] for r in work()] == ["A file was added: lease.txt"]
+    assert titles(client) == ["Check lease.txt"]
+    client.post("/api/v1/files", files={"file": ("again.txt", b"The deposit is 900")})
+    kept = next(f for f in client.get("/api/v1/files").json() if f["name"] == "lease.txt")
+    assert client.delete(f"/api/v1/files/{kept['id']}").status_code == 204
+    assert client.post(f"/api/v1/trash/file/{kept['id']}/restore").status_code == 204
+    while files.step(client.app.state.database, config):
+        pass
+    assert len(work()) == 1
+
+
+def test_a_new_row_starts_it_when_there_was_time_to_fill_it_in(client, make, work):
+    first, second = (
+        client.post("/api/v1/databases", json={"name": n}).json() for n in ("Jobs", "Books")
+    )
+    only = [{"field": "database", "value": first["id"]}]
+    mine = make({"kind": "record_added"}, REMIND, conditions=only)
+    for base in (first, second):
+        url = f"/api/v1/databases/{base['id']}/records"
+        made = client.post(url, json={"title": ""}).json()
+        client.patch(f"/api/v1/records/{made['id']}", json={"title": f"In {base['name']}"})
+    assert {r["status"] for r in work()} == {"waiting"}
+    assert [r["reason"] for r in work(timedelta(minutes=3))] == ["A row was added: in Jobs"]
+    assert titles(client) == ["Check In Jobs"]
+    client.delete(f"/api/v1/databases/{first['id']}")
+    assert client.patch(f"{A}/{mine['id']}", json={"name": "New"}).status_code == 422
+
+
+def test_a_wish_about_a_database_becomes_a_condition(client):
+    base = client.post("/api/v1/databases", json={"name": "Job applications"}).json()
+    parts = {"starts": "record_added", "days": "daily", "does": "task", "words": "prepare"}
+    client.app.state.ai.provider_for = lambda _: FakeProvider(json.dumps(parts | {"name": "Prep"}))
+    wish = {"text": "When I add to job applications, remind me to prepare"}
+    made = client.post(f"{A}/draft", json=wish).json()["automation"]
+    assert made["trigger"] == {"kind": "record_added"}
+    assert made["conditions"] == [{"field": "database", "value": base["id"]}]

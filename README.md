@@ -70,8 +70,8 @@ reading of one page, a plan for your days, a weekly review, and what changed on 
 can change them or make your own, and choose what each may look at. They run on your computer, only
 read while they work, and open only links you wrote yourself. Tasks they propose wait for your yes.
 
-**Automations** do things at a set time, or when a page is edited, a task is added or completed, or
-something lands in the inbox. They can run an agent, add a task, make a page or save a backup. Describe
+**Automations** do things at a set time, or when a page is edited, a task is added or completed,
+something lands in the inbox, or a file or database row is added. They can run an agent, add a task, make a page or save a backup. Describe
 one in words and check it before switching it on. They run while Orbit runs and the computer is awake;
 a time that was missed is made up for once, or skipped, as you choose.
 

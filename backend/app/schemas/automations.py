@@ -17,14 +17,21 @@ class ScheduleTrigger(In):
 
 
 class EventTrigger(In):
-    kind: Literal["page_edited", "task_created", "task_completed", "inbox_added"]
+    kind: Literal[
+        "page_edited",
+        "task_created",
+        "task_completed",
+        "inbox_added",
+        "file_added",
+        "record_added",
+    ]
 
 
 Trigger = Annotated[ScheduleTrigger | EventTrigger, Field(discriminator="kind")]
 
 
 class Condition(In):
-    field: Literal["text", "tag", "project"]
+    field: Literal["text", "tag", "project", "database"]
     value: str = Field(min_length=1, max_length=200)
 
 

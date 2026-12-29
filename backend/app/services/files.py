@@ -19,7 +19,7 @@ from app.core.config import Config
 from app.core.db import Database, utcnow
 from app.core.errors import Conflict, Invalid, NotFound, TooLarge
 from app.models import Canvas, File, FileLink, InboxItem, Page, Project
-from app.services import extract, search
+from app.services import causes, extract, search
 
 log = logging.getLogger("orbit")
 KIND = "file"
@@ -146,6 +146,7 @@ def store(db: Session, config: Config, name: str, stream: BinaryIO) -> File:
     db.add(record)
     db.flush()
     search.index(db, KIND, record.id, record.name, "")
+    causes.happened(db, "file_added", record.id, record.name)
     db.commit()
     return record
 

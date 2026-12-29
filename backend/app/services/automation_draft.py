@@ -8,8 +8,8 @@ from pydantic import Field, create_model
 
 from app.ai.provider import complete_as
 from app.ai.runtime import AiRuntime
-from app.models import Project
-from app.services import agents, quickadd
+from app.models import CustomDatabase, Project
+from app.services import agents, causes, quickadd
 
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 NAMES_TIME = re.compile(
@@ -27,6 +27,8 @@ starts: what starts it.
 - task_created: a task was added.
 - task_completed: a task was finished.
 - inbox_added: something was put in the inbox.
+- file_added: a file was uploaded.
+- record_added: a row was added to one of the user's databases{databases}.
 days: for a schedule, daily, weekdays, one day of the week, monthly, or once.
 time: for a schedule, the time as HH:MM on a 24 hour clock, or empty if the user names none.
 only_with_text, only_with_tag: only when the user limits it to pages or tasks with certain words \
@@ -48,10 +50,11 @@ def draft(ai: AiRuntime, wish: str) -> dict[str, Any]:
         about = "\n".join(f"  - {a.name}: {a.description}" for a in agents.listing(db))
         ready = {a.name for a in agents.listing(db) if a.begin_with}
         projects = {p.name.casefold(): p.id for p in db.query(Project) if p.deleted_at is None}
+        bases = {d.name: d.id for d in db.query(CustomDatabase) if d.deleted_at is None}
     shape = create_model(
         "Parts",
         starts=(
-            Literal["schedule", "page_edited", "task_created", "task_completed", "inbox_added"],
+            Literal["schedule", *causes.EVENTS],
             ...,
         ),
         days=(Literal["daily", "weekdays", *DAYS, "monthly", "once"], ...),
@@ -62,8 +65,9 @@ def draft(ai: AiRuntime, wish: str) -> dict[str, Any]:
         words=(str, Field(default="", max_length=1000)),
         name=(str, Field(max_length=200)),
     )
+    names = f" ({', '.join(list(bases)[:20])})" if bases else ""
     messages = [
-        {"role": "system", "content": RULES.format(agents=about)},
+        {"role": "system", "content": RULES.format(agents=about, databases=names)},
         {"role": "user", "content": wish},
     ]
     parts = complete_as(ai.provider(), messages, shape, 400)
@@ -91,6 +95,9 @@ def draft(ai: AiRuntime, wish: str) -> dict[str, Any]:
         text = parts.only_with_text.strip()
         if text and text.casefold() in said and text.lstrip("#").casefold() != tag.casefold():
             conditions.append({"field": "text", "value": text})
+        base = next((i for n, i in bases.items() if n.strip() and n.casefold() in said), None)
+        if base and parts.starts == "record_added":
+            conditions = [{"field": "database", "value": base}]
         project = next((i for n, i in projects.items() if f"project {n}" in said), None)
         if project and parts.starts in ("task_created", "task_completed"):
             conditions.append({"field": "project", "value": project})
