@@ -66,9 +66,17 @@ export function groupTasks(tasks: Task[], view: View, now: string): Group[] {
   return groups.filter((g) => g.tasks.length)
 }
 
+/** Finished tasks, latest first. One that was ticked a moment ago is only in the open list yet. */
+export function finishedTasks(active: Task[], done: Task[]): Task[] {
+  const all = new Map([...done, ...active].map((t) => [t.id, t]))
+  return [...all.values()]
+    .filter((t) => t.status === 'done' && !t.parent_id)
+    .sort((a, b) => (b.completed_at ?? '9999').localeCompare(a.completed_at ?? '9999'))
+}
+
 const NOTHING: Record<View, string> = {
   next: 'Nothing is pressing',
-  all: 'No open tasks',
+  all: 'No tasks yet',
   today: 'Nothing due today',
   upcoming: 'Nothing coming up',
   overdue: 'Nothing is overdue',
@@ -89,8 +97,8 @@ export function TasksPage() {
   const done = useQuery({
     queryKey: ['tasks', 'done'],
     queryFn: () => api.tasks({ scope: 'done' }),
-    enabled: view === 'completed',
   })
+  const finished = finishedTasks(tasks.data ?? [], done.data ?? [])
   const next = useQuery({
     queryKey: ['tasks', 'next'],
     queryFn: api.nextTasks,
@@ -100,12 +108,15 @@ export function TasksPage() {
   const groups =
     view === 'completed'
       ? [{ title: 'Latest first', tasks: done.data ?? [] }].filter((g) => g.tasks.length)
-      : groupTasks(tasks.data ?? [], view, today())
+      : [
+          ...groupTasks(tasks.data ?? [], view, today()),
+          ...(view === 'all' && finished.length ? [{ title: 'Completed', tasks: finished }] : []),
+        ]
 
   const now = today()
   const open = (tasks.data ?? []).filter((t) => t.status !== 'done' && !t.parent_id)
   const counts = {
-    all: open.length,
+    all: open.length + finished.length,
     today: open.filter((t) => t.due_date === now).length,
     overdue: open.filter((t) => t.due_date && t.due_date < now).length,
   }

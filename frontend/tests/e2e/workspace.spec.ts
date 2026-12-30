@@ -198,6 +198,7 @@ test('the knowledge graph shows why things are connected', async ({ page }) => {
   await add.fill('marsupials')
   await add.press('Enter')
   await expect(page.getByRole('button', { name: 'Remove tag marsupials' })).toBeVisible()
+  await sidebar(page).getByRole('button', { name: 'More', exact: true }).click()
   await sidebar(page).getByRole('link', { name: 'Knowledge' }).click()
   await page.getByLabel('Find in the graph').fill('quokka')
   await page.getByLabel('Find in the graph').press('Enter')

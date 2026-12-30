@@ -36,9 +36,7 @@ def listing(db: Session) -> list[dict]:
                 continue  # Comes back with its parent.
             if kind == "record" and db.get(CustomDatabase, row.database_id).deleted_at:
                 continue  # Can't come back before its database does.
-            title = (
-                row.name if kind in ("project", "database", "canvas") else row.title or "Untitled"
-            )
+            title = getattr(row, "name", None) or getattr(row, "title", None) or "Untitled"
             items.append({"kind": kind, "id": row.id, "title": title, "deleted_at": row.deleted_at})
     return sorted(items, key=lambda i: i["deleted_at"], reverse=True)
 

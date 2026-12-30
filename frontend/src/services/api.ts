@@ -241,7 +241,7 @@ export const api = {
     offset?: number
   }) =>
     request<T.Task[]>(
-      `/tasks?${query({ limit: params.scope === 'done' ? 100 : 5000, ...params })}`,
+      `/tasks?${query({ limit: params.scope === 'done' ? 1000 : 5000, ...params })}`,
     ),
   task: (id: string) => request<T.Task>(`/tasks/${id}`),
   createTask: (body: T.TaskInput & { title: string }) =>

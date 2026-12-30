@@ -129,6 +129,7 @@ def test_trash_restore_and_delete(client, upload):
     assert upload("again.txt", b"ferret")["id"] == file["id"]
     assert hits(client, "ferret") == ["file"]
     client.delete(url)
+    assert [i["title"] for i in client.get("/api/v1/trash").json()] == ["notes.txt"]
     assert client.post(f"/api/v1/trash/file/{file['id']}/restore").status_code == 204
     client.delete(url)
     assert client.delete(f"/api/v1/trash/file/{file['id']}").status_code == 204

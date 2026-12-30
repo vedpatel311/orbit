@@ -1,6 +1,7 @@
 import {
   Bot,
   CalendarDays,
+  ChevronRight,
   CircleCheck,
   Files,
   Folders,
@@ -19,7 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 
 import { Logo } from '@/components/Logo'
 import { OrbitRing } from '@/components/OrbitRing'
@@ -40,8 +41,12 @@ const row =
 const here =
   'bg-bg font-medium text-ink shadow-lift hover:bg-bg dark:bg-active dark:hover:bg-active'
 
+const MORE = 'more-screens'
+const OTHER_SCREENS = ['databases', 'canvas', 'knowledge', 'files', 'agents', 'automations']
+
 export function Sidebar() {
-  const { toggleSidebar, setPalette } = useUi()
+  const { toggleSidebar, setPalette, expanded, setExpanded } = useUi()
+  const { pathname } = useLocation()
   const { data: pages, error } = usePages()
   const { create } = usePageActions()
   const { data: projects = [] } = useProjects()
@@ -52,6 +57,8 @@ export function Sidebar() {
   const due = tasks.filter(
     (t) => t.status !== 'done' && !t.parent_id && t.due_date && t.due_date <= today(),
   ).length
+  // Opened by hand, or because the open screen is one of them.
+  const moreOpen = expanded[MORE] ?? OTHER_SCREENS.includes(pathname.split('/')[1]!)
   return (
     <aside
       aria-label="Sidebar"
@@ -76,20 +83,37 @@ export function Sidebar() {
           <span className="flex-1 text-left">Search</span>
           <kbd className="font-sans text-xs">⌘K</kbd>
         </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
         <NavRow to="/" icon={House} label="Home" />
         <NavRow to="/inbox" icon={Inbox} label="Inbox" count={unsorted} countLabel="to sort" />
         <NavRow to="/ask" icon={MessageCircleQuestionMark} label="Ask" within />
         <NavRow to="/tasks" icon={CircleCheck} label="Tasks" count={due} countLabel="due" />
         <NavRow to="/projects" icon={Folders} label="Projects" />
         <NavRow to="/calendar" icon={CalendarDays} label="Calendar" />
-        <NavRow to="/databases" icon={Table2} label="Databases" within />
-        <NavRow to="/canvas" icon={Shapes} label="Canvas" within />
-        <NavRow to="/knowledge" icon={Waypoints} label="Knowledge" />
-        <NavRow to="/files" icon={Files} label="Files" />
-        <NavRow to="/agents" icon={Bot} label="Agents" within />
-        <NavRow to="/automations" icon={Zap} label="Automations" />
-      </div>
-      <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+        <button
+          type="button"
+          aria-expanded={moreOpen}
+          className={cx(row, 'mb-4 w-full text-soft')}
+          onClick={() => setExpanded(MORE, !moreOpen)}
+        >
+          <ChevronRight
+            size={16}
+            strokeWidth={1.8}
+            className={cx('transition-transform', moreOpen && 'rotate-90')}
+          />
+          More
+        </button>
+        {moreOpen && (
+          <div className="-mt-4 mb-4">
+            <NavRow to="/databases" icon={Table2} label="Databases" within />
+            <NavRow to="/canvas" icon={Shapes} label="Canvas" within />
+            <NavRow to="/knowledge" icon={Waypoints} label="Knowledge" />
+            <NavRow to="/files" icon={Files} label="Files" />
+            <NavRow to="/agents" icon={Bot} label="Agents" within />
+            <NavRow to="/automations" icon={Zap} label="Automations" />
+          </div>
+        )}
         {favorites.length > 0 && (
           <Group title="Favourites">
             {favorites.map((p) => (
@@ -100,20 +124,6 @@ export function Sidebar() {
               >
                 <PageIcon name={p.icon} />
                 <span className="truncate">{pageTitle(p)}</span>
-              </NavLink>
-            ))}
-          </Group>
-        )}
-        {active.length > 0 && (
-          <Group title="Active projects">
-            {active.map((p) => (
-              <NavLink
-                key={p.id}
-                to={`/projects/${p.id}`}
-                className={({ isActive }) => cx(row, isActive && here)}
-              >
-                <OrbitRing value={p.progress} color={p.color} size={17} />
-                <span className="truncate">{p.name}</span>
               </NavLink>
             ))}
           </Group>
@@ -142,6 +152,20 @@ export function Sidebar() {
           )}
           {pages && <PageTree pages={pages} />}
         </Group>
+        {active.length > 0 && (
+          <Group title="Active projects">
+            {active.map((p) => (
+              <NavLink
+                key={p.id}
+                to={`/projects/${p.id}`}
+                className={({ isActive }) => cx(row, isActive && here)}
+              >
+                <OrbitRing value={p.progress} color={p.color} size={17} />
+                <span className="truncate">{p.name}</span>
+              </NavLink>
+            ))}
+          </Group>
+        )}
       </div>
       <div className="p-2">
         <NavRow to="/trash" icon={Trash2} label="Trash" />
